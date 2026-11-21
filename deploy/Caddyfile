@@ -10,7 +10,7 @@ revathi.tech, www.revathi.tech {
 }
 
 # Public website + Razorpay compliance pages + /admin portal
-{$DOMAIN}, www.{$DOMAIN} {
+{$DOMAIN}, www.{$DOMAIN}, admin.{$DOMAIN} {
 	encode gzip
 	reverse_proxy admin:3000
 }

@@ -64,7 +64,7 @@ export default function Projects() {
       tech: 'NodeJs, NextJs, Pgsql, Google Map, Razorpay',
       emoji: '🛵',
       gradient: 'from-[#222] to-[#181818]',
-      liveUrl: 'http://66.116.253.203:3000/',
+      liveUrl: 'https://litetaxi.in/',
       summary: 'Developed real-time taxi booking APIs, complete driver onboarding and document verification workflows, estimated distance-based fare calculators, Razorpay payments, and dynamic administrative pricing controls.',
       features: [
         'Interactive booking APIs with automated driver proximity matching and ride status updates.',
@@ -77,7 +77,7 @@ export default function Projects() {
         category: 'Urban Mobility & Fleet Dispatch',
         tech: 'NextJs, NodeJs, Pgsql, Google Map, Razorpa',
         badge: 'Mobility & Booking',
-        liveUrl: 'http://66.116.253.203:3000/',
+        liveUrl: 'https://litetaxi.in/',
         overview: 'A specialized cab booking platform built to provide instant, affordable transit through automated driver assignment, live fare calculation, and cashless checkouts.',
         architecture: [
           'Dispatch Engine: Proximity calculation algorithm matching rider pickup coordinates with nearest online bike captains.',
