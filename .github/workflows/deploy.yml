@@ -121,7 +121,7 @@ jobs:
             grep -q "^IMAGE_PREFIX=" .env && sed -i "s|^IMAGE_PREFIX=.*|IMAGE_PREFIX=${IMAGE_PREFIX}|" .env || echo "IMAGE_PREFIX=${IMAGE_PREFIX}" >> .env
             grep -q "^TAG=" .env && sed -i "s/^TAG=.*/TAG=${{ github.sha }}/" .env || echo "TAG=${{ github.sha }}" >> .env
             grep -q "^POSTGRES_PASSWORD=" .env || echo "POSTGRES_PASSWORD=litetaxi_prod_pwd_2026" >> .env
-            grep -q "^DOMAIN=" .env || echo "DOMAIN=${{ vars.DOMAIN || 'litetaxi.in' }}" >> .env
+            grep -q "^DOMAIN=" .env || echo "DOMAIN=${{ vars.DOMAIN || 'litetaxi.online' }}" >> .env
 
             docker compose -f docker-compose.prod.yml pull
             docker compose -f docker-compose.prod.yml up -d --remove-orphans
