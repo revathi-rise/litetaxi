@@ -56,7 +56,7 @@ export default function HomePage() {
       {/* ── HERO SECTION ── */}
       <section className="relative overflow-hidden pt-12 pb-20 md:py-28 border-b border-slate-800">
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_80%_at_50%_-20%,rgba(109,40,217,0.25),rgba(255,255,255,0))]" />
-        
+
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="text-center max-w-3xl mx-auto">
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-purple-950/80 border border-purple-500/40 text-purple-300 text-xs font-semibold mb-6 shadow-lg shadow-purple-900/30">
@@ -271,7 +271,7 @@ export default function HomePage() {
               </div>
 
               <div>
-                <span className="text-xs font-bold uppercase tracking-wider text-purple-300">Plan 3 (Namma Yatri Style)</span>
+                <span className="text-xs font-bold uppercase tracking-wider text-purple-300">Plan 3</span>
                 <h3 className="text-xl font-bold text-white mt-1">0% Commission Daily Pass</h3>
                 <div className="mt-4 flex items-baseline gap-1">
                   <span className="text-3xl font-extrabold text-white">₹29</span>

@@ -290,6 +290,10 @@ export class BookingsService implements OnModuleInit, OnModuleDestroy {
     if (online) {
       const loc = await this.ds.getRepository(DriverLocation).findOne({ where: { driverProfileId: p.id } });
       if (!loc) throw err(422, 'LOCATION_REQUIRED', 'Share your location before going online');
+      const balance = Number(p.walletBalance || 0);
+      if (balance < -200) {
+        throw err(402, 'WALLET_OVERDRAFT', `Wallet balance is -₹${Math.abs(balance).toFixed(2)}. Please recharge your wallet (minimum overdraft limit is -₹200) to go online.`);
+      }
     }
     await this.ds.getRepository(DriverProfile).update(p.id, { isOnline: online });
     return { online };
@@ -445,6 +449,28 @@ export class BookingsService implements OnModuleInit, OnModuleDestroy {
     if (b.status !== S.Completed) throw err(409, 'INVALID_STATE', 'Trip is not completed');
     const res = await this.ds.getRepository(Booking).update({ id: bookingId, paymentStatus: 'cash_due' }, { paymentStatus: 'paid' });
     if (res.affected === 0) throw err(409, 'NOT_CASH_DUE', 'No cash payment is due for this trip');
+
+    // Deduct platform fee from driver wallet for cash trips
+    const dp = await this.ds.getRepository(DriverProfile).findOne({ where: { id: profileId } });
+    if (dp) {
+      const fare = Number(b.finalTotal || b.estimatedTotal || 0);
+      const isSubActive = !!(dp.subscriptionExpiresAt && new Date(dp.subscriptionExpiresAt) > new Date());
+      let fee = 0;
+      if (dp.pricingPlan === 'daily_sub_29' && isSubActive) {
+        fee = 0; // 0% commission active pass
+      } else if (dp.pricingPlan === 'flat_fee_15') {
+        fee = Math.min(fare, 15); // Flat ₹15
+      } else {
+        fee = fare * 0.15; // Standard 15%
+      }
+      if (fee > 0) {
+        const cur = Number(dp.walletBalance || 0);
+        await this.ds.getRepository(DriverProfile).update(dp.id, {
+          walletBalance: (cur - fee).toFixed(2),
+        });
+      }
+    }
+
     return this.getOrFail(bookingId);
   }
 
