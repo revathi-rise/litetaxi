@@ -114,8 +114,8 @@ jobs:
             REPO_LOWER=$(echo "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
             IMAGE_PREFIX="ghcr.io/${REPO_LOWER}"
 
-            # Login to GHCR to pull container images
-            echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin || true
+            # Ensure Docker pulls public packages anonymously without bad cached tokens
+            docker logout ghcr.io 2>/dev/null || true
 
             touch .env
             grep -q "^IMAGE_PREFIX=" .env && sed -i "s|^IMAGE_PREFIX=.*|IMAGE_PREFIX=${IMAGE_PREFIX}|" .env || echo "IMAGE_PREFIX=${IMAGE_PREFIX}" >> .env
