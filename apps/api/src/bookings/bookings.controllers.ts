@@ -4,7 +4,7 @@ import { IsBoolean, IsIn, IsNumber, IsOptional, IsString, IsUUID, Length, Matche
 import { AuthUser, CurrentUser, Roles, STAFF_ROLES } from '../auth/auth.guard';
 import { Role } from '../database/entities';
 import { BadRequestException } from '@nestjs/common';
-import { RegisterDriverDto, RejectDriverDto, UpdateDriverPlanDto } from '../common/dto';
+import { RegisterDriverDto, RejectDriverDto, UpdateDriverPlanDto, SubmitUtrDto, RejectUpiDto } from '../common/dto';
 import { BookingsService } from './bookings.service';
 
 class CreateBookingDto {
@@ -133,6 +133,17 @@ export class DriverController {
     return this.svc.registerDriver(u.id, dto);
   }
 
+  @Post('drivers/upi/submit-utr')
+  @HttpCode(200)
+  async submitUtr(@Body() dto: SubmitUtrDto, @CurrentUser() u: AuthUser) {
+    return this.svc.submitDriverUpi(u.id, dto);
+  }
+
+  @Get('drivers/upi/history')
+  async upiHistory(@CurrentUser() u: AuthUser) {
+    return this.svc.getDriverUpiHistory(u.id);
+  }
+
   @Post('trips/:id/cancel') @HttpCode(200)
   async cancel(@Param('id', ParseUUIDPipe) id: string, @Body() dto: CancelDto, @CurrentUser() u: AuthUser) {
     return this.svc.snapshot(await this.svc.driverCancel((await this.svc.driverProfileFor(u.id)).id, id, dto.reason ?? 'no reason'), false);
@@ -190,4 +201,21 @@ export class AdminPortalController {
 
   @Get('rides/current')
   currentRides() { return this.svc.adminCurrentRides(); }
+
+  @Get('upi-payments')
+  upiPayments(@Query('status') status?: string) {
+    return this.svc.adminListUpiPayments(status);
+  }
+
+  @Post('upi-payments/:id/approve')
+  @HttpCode(200)
+  approveUpiPayment(@Param('id', ParseUUIDPipe) id: string) {
+    return this.svc.adminApproveUpiPayment(id);
+  }
+
+  @Post('upi-payments/:id/reject')
+  @HttpCode(200)
+  rejectUpiPayment(@Param('id', ParseUUIDPipe) id: string, @Body() dto: RejectUpiDto) {
+    return this.svc.adminRejectUpiPayment(id, dto.reason);
+  }
 }

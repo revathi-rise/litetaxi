@@ -282,6 +282,39 @@ class DriverApiClient {
     return data;
   }
 
+  Future<Map<String, dynamic>> submitUtrPayment({
+    required String utr,
+    required String purpose,
+    required double amount,
+  }) async {
+    var res = await http.post(
+      Uri.parse('$_baseUrl/drivers/upi/submit-utr'),
+      headers: _headers(),
+      body: jsonEncode({
+        'utr': utr,
+        'purpose': purpose,
+        'amount': amount,
+      }),
+    );
+    if (res.statusCode == 401) {
+      final ok = await refreshSession();
+      if (ok) {
+        res = await http.post(
+          Uri.parse('$_baseUrl/drivers/upi/submit-utr'),
+          headers: _headers(),
+          body: jsonEncode({
+            'utr': utr,
+            'purpose': purpose,
+            'amount': amount,
+          }),
+        );
+      }
+    }
+    final data = jsonDecode(res.body);
+    if (res.statusCode >= 400) throw Exception(data['message'] ?? 'Failed to submit UTR');
+    return data;
+  }
+
   Future<Map<String, dynamic>> createRazorpayOrder(double amount, {String purpose = 'wallet_topup'}) async {
     var res = await http.post(
       Uri.parse('$_baseUrl/payments/razorpay/order'),

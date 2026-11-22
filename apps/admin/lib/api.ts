@@ -107,5 +107,17 @@ export const adminApi = {
       method: 'POST',
       body: JSON.stringify({ reason: reason || 'Cancelled by admin operations' }),
     }),
+  getUpiPayments: (status?: string) => {
+    const params = new URLSearchParams();
+    if (status) params.append('status', status);
+    return fetchWithAuth(`/admin/upi-payments?${params.toString()}`);
+  },
+  approveUpiPayment: (id: string) =>
+    fetchWithAuth(`/admin/upi-payments/${id}/approve`, { method: 'POST' }),
+  rejectUpiPayment: (id: string, reason?: string) =>
+    fetchWithAuth(`/admin/upi-payments/${id}/reject`, {
+      method: 'POST',
+      body: JSON.stringify({ reason: reason || 'Payment not verified in bank account' }),
+    }),
 };
 

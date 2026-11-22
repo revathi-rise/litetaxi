@@ -13,6 +13,9 @@ import {
   CheckCircle,
   XCircle,
   Eye,
+  CreditCard,
+  QrCode,
+  ShieldCheck,
 } from 'lucide-react';
 import { adminApi } from '../../lib/api';
 
@@ -20,18 +23,21 @@ export default function DashboardPage() {
   const [stats, setStats] = useState<any>(null);
   const [pendingDrivers, setPendingDrivers] = useState<any[]>([]);
   const [activeRides, setActiveRides] = useState<any[]>([]);
+  const [upiPayments, setUpiPayments] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
   const loadData = async () => {
     try {
-      const [s, d, r] = await Promise.all([
+      const [s, d, r, u] = await Promise.all([
         adminApi.getStats(),
         adminApi.getDrivers('pending'),
         adminApi.getCurrentRides(),
+        adminApi.getUpiPayments('pending_approval').catch(() => ({ items: [] })),
       ]);
       setStats(s);
       setPendingDrivers(d.drivers || []);
       setActiveRides(r.rides || []);
+      setUpiPayments(u.items || []);
     } catch (e) {
       console.error(e);
     } finally {
@@ -44,6 +50,27 @@ export default function DashboardPage() {
     const interval = setInterval(loadData, 5000);
     return () => clearInterval(interval);
   }, []);
+
+  const handleApproveUpi = async (id: string, name: string, amount: string, utr: string) => {
+    if (!confirm(`Approve ₹${amount} UPI payment for ${name} with UTR ${utr}?`)) return;
+    try {
+      await adminApi.approveUpiPayment(id);
+      loadData();
+    } catch (e) {
+      alert(`Approval failed: ${e}`);
+    }
+  };
+
+  const handleRejectUpi = async (id: string, name: string) => {
+    const reason = prompt(`Enter rejection reason for ${name}'s UPI payment:`, 'UTR not found in bank statement');
+    if (reason === null) return;
+    try {
+      await adminApi.rejectUpiPayment(id, reason);
+      loadData();
+    } catch (e) {
+      alert(`Rejection failed: ${e}`);
+    }
+  };
 
   const handleApprove = async (id: string, name: string) => {
     if (!confirm(`Are you sure you want to approve driver ${name}?`)) return;
@@ -183,6 +210,87 @@ export default function DashboardPage() {
           >
             Customer list <ArrowRight className="w-3.5 h-3.5" />
           </a>
+        </div>
+      </div>
+
+      {/* ── UPI Pass & Payment Approvals (UTR Verification) ── */}
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden mb-8">
+        <div className="p-5 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-purple-50/50 via-slate-50 to-white">
+          <div className="flex items-center space-x-3">
+            <div className="w-8 h-8 rounded-xl bg-purple-100 flex items-center justify-center text-purple-700">
+              <QrCode className="w-4 h-4" />
+            </div>
+            <div>
+              <h3 className="font-bold text-slate-900 text-sm flex items-center gap-2">
+                Direct UPI Pass & Wallet Payments (UTR Approval)
+                {upiPayments.length > 0 && (
+                  <span className="text-xs bg-amber-500 text-white font-extrabold px-2 py-0.5 rounded-full animate-pulse">
+                    {upiPayments.length} PENDING
+                  </span>
+                )}
+              </h3>
+              <p className="text-xs text-slate-500">Cross-check the 12-digit UTR against your bank/UPI notification and click Approve.</p>
+            </div>
+          </div>
+          <span className="text-xs text-slate-400 font-medium">Auto-refreshes every 5s</span>
+        </div>
+
+        <div className="p-5 divide-y divide-slate-100">
+          {upiPayments.length === 0 ? (
+            <div className="py-8 text-center text-slate-400">
+              <ShieldCheck className="w-8 h-8 mx-auto text-emerald-500 mb-2 opacity-80" />
+              <p className="font-semibold text-sm text-slate-700">All UPI Payments Verified!</p>
+              <p className="text-xs text-slate-400 mt-0.5">No drivers are currently waiting for pass or wallet approval.</p>
+            </div>
+          ) : (
+            upiPayments.map((item) => (
+              <div key={item.id} className="py-4 first:pt-0 last:pb-0 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div className="space-y-1.5">
+                  <div className="flex items-center gap-2.5">
+                    <span className="font-bold text-slate-900 text-sm">{item.driverName || 'Driver'}</span>
+                    <span className="text-xs text-slate-500">📱 {item.driverPhone || 'No phone'}</span>
+                    <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full uppercase tracking-wider ${
+                      item.purpose === 'daily_sub_29' ? 'bg-purple-100 text-purple-800' :
+                      item.purpose === 'monthly_699' ? 'bg-blue-100 text-blue-800' :
+                      'bg-emerald-100 text-emerald-800'
+                    }`}>
+                      {item.purpose === 'daily_sub_29' ? '₹29 Daily Pass' :
+                       item.purpose === 'monthly_699' ? '₹699 Monthly Pass' :
+                       'Wallet Top-Up'}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2 text-xs">
+                    <span className="text-slate-500">12-Digit UTR:</span>
+                    <span className="font-mono font-bold text-slate-900 bg-slate-100 px-2 py-0.5 rounded border border-slate-200 tracking-wider">
+                      {item.utrNumber}
+                    </span>
+                    <span className="text-slate-400 text-[11px] ml-2">
+                      Submitted {new Date(item.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-3">
+                  <div className="text-right mr-2">
+                    <span className="text-base font-extrabold text-slate-900">₹ {item.amount}</span>
+                    <span className="block text-[10px] text-amber-600 font-bold">Awaiting Verification</span>
+                  </div>
+                  <button
+                    onClick={() => handleApproveUpi(item.id, item.driverName, item.amount, item.utrNumber)}
+                    className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-sm transition flex items-center gap-1.5"
+                  >
+                    <CheckCircle className="w-4 h-4" /> Approve & Unlock
+                  </button>
+                  <button
+                    onClick={() => handleRejectUpi(item.id, item.driverName)}
+                    className="px-3 py-2 bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 rounded-xl text-xs font-bold transition flex items-center gap-1.5"
+                  >
+                    <XCircle className="w-4 h-4" /> Reject
+                  </button>
+                </div>
+              </div>
+            ))
+          )}
         </div>
       </div>
 

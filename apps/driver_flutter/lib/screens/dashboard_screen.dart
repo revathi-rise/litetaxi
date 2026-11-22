@@ -1288,6 +1288,110 @@ class _WalletModalCardState extends State<_WalletModalCard> {
     }
   }
 
+  void _showUpiUtrDialog({double amount = 29.0, String purpose = 'daily_sub_29'}) {
+    final utrController = TextEditingController();
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Row(
+          children: const [
+            Icon(Icons.qr_code_2, color: DriverColors.primaryDark),
+            SizedBox(width: 8),
+            Text('UPI Payment Verification', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+          ],
+        ),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.purple.shade50,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: Colors.purple.shade200),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('1. Pay via any UPI App (GPay/PhonePe):', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 4),
+                    SelectableText(
+                      'UPI ID: litetaxi@upi',
+                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.extrabold, color: Colors.purple.shade800),
+                    ),
+                    Text('Amount: ₹${amount.toStringAsFixed(0)}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.black87)),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              const Text('2. Enter 12-Digit UPI Ref / UTR from receipt:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 6),
+              TextField(
+                controller: utrController,
+                keyboardType: TextInputType.number,
+                maxLength: 12,
+                decoration: InputDecoration(
+                  hintText: 'e.g. 632514892104',
+                  prefixIcon: const Icon(Icons.receipt_long),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                  counterText: '',
+                ),
+              ),
+              const SizedBox(height: 4),
+              const Text('Admin will verify this UTR against bank records and approve your pass.', style: TextStyle(fontSize: 11, color: Colors.grey)),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: DriverColors.primaryDark,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            ),
+            onPressed: () async {
+              final utr = utrController.text.trim();
+              if (utr.length != 12 || !RegExp(r'^\d{12}$').hasMatch(utr)) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Please enter a valid 12-digit numeric UTR number'), backgroundColor: Colors.red),
+                );
+                return;
+              }
+              Navigator.pop(ctx);
+              setState(() => _actionLoading = true);
+              try {
+                final res = await widget.api.submitUtrPayment(utr: utr, purpose: purpose, amount: amount);
+                if (!mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(res['message'] ?? 'UTR submitted! Awaiting Admin approval.'),
+                    backgroundColor: Colors.green,
+                  ),
+                );
+                widget.onUpdate();
+              } catch (e) {
+                if (!mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('Failed to submit UTR: $e'), backgroundColor: Colors.red),
+                );
+              } finally {
+                if (mounted) setState(() => _actionLoading = false);
+              }
+            },
+            child: const Text('Submit UTR'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -1502,16 +1606,36 @@ class _WalletModalCardState extends State<_WalletModalCard> {
                             ),
                             if (plan == 'daily_sub_29' && !isSubActive) ...[
                               const SizedBox(height: 10),
-                              ElevatedButton.icon(
-                                icon: const Icon(Icons.bolt, size: 16, color: Colors.amber),
-                                label: const Text('Activate Today\'s Pass (₹29)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: DriverColors.primaryDark,
-                                  foregroundColor: Colors.white,
-                                  minimumSize: const Size.fromHeight(38),
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                                ),
-                                onPressed: _actionLoading ? null : _activateDailyPass,
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: ElevatedButton.icon(
+                                      icon: const Icon(Icons.bolt, size: 15, color: Colors.amber),
+                                      label: const Text('Wallet (₹29)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: DriverColors.primaryDark,
+                                        foregroundColor: Colors.white,
+                                        minimumSize: const Size.fromHeight(38),
+                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                      ),
+                                      onPressed: _actionLoading ? null : _activateDailyPass,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: OutlinedButton.icon(
+                                      icon: const Icon(Icons.qr_code, size: 15, color: DriverColors.primaryDark),
+                                      label: const Text('Pay UPI / UTR', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                                      style: OutlinedButton.styleFrom(
+                                        foregroundColor: DriverColors.primaryDark,
+                                        side: const BorderSide(color: DriverColors.primaryDark, width: 1.5),
+                                        minimumSize: const Size.fromHeight(38),
+                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                      ),
+                                      onPressed: _actionLoading ? null : () => _showUpiUtrDialog(amount: 29.0, purpose: 'daily_sub_29'),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ],
                           ],

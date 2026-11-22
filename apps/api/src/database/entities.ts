@@ -357,9 +357,25 @@ export class PaymentTransaction {
   @UpdateDateColumn({ type: 'timestamptz' }) updatedAt: Date;
 }
 
+@Entity('upi_payment_requests')
+export class UpiPaymentRequest {
+  @PrimaryGeneratedColumn('uuid') id: string;
+  @Index() @Column({ type: 'uuid' }) driverProfileId: string;
+  @Column({ type: 'varchar', length: 100 }) driverName: string;
+  @Column({ type: 'varchar', length: 25, nullable: true }) driverPhone: string | null;
+  @Column({ type: 'varchar', length: 30 }) purpose: string; // 'daily_sub_29' | 'monthly_699' | 'wallet_topup'
+  @Column({ type: 'numeric', precision: 10, scale: 2 }) amount: string;
+  @Index({ unique: true }) @Column({ type: 'varchar', length: 20 }) utrNumber: string;
+  @Column({ type: 'varchar', length: 30, default: 'pending_approval' }) status: string; // 'pending_approval' | 'approved' | 'rejected'
+  @Column({ type: 'varchar', length: 255, nullable: true }) rejectionReason: string | null;
+  @Column({ type: 'timestamptz', nullable: true }) reviewedAt: Date | null;
+  @CreateDateColumn({ type: 'timestamptz' }) createdAt: Date;
+  @UpdateDateColumn({ type: 'timestamptz' }) updatedAt: Date;
+}
+
 export const ALL_ENTITIES = [
   User, CustomerProfile, ServiceCity, ServiceZone, VehicleCategory, PricingVersion, PricingRule,
   FareEstimate, DriverProfile, Vehicle, DriverLocation, OtpCode, RefreshToken, AuditLog,
   Booking, BookingStatusHistory, DriverAssignmentAttempt, TripRecord, TripLocationSample,
-  PaymentTransaction,
+  PaymentTransaction, UpiPaymentRequest,
 ];

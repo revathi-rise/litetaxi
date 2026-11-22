@@ -107,4 +107,14 @@ export class VerifyRazorpayPaymentDto {
   @IsString() razorpaySignature: string;
 }
 
+export class SubmitUtrDto {
+  @IsString() @Length(12, 12, { message: 'UTR must be exactly 12 digits' }) @Matches(/^\d{12}$/, { message: 'UTR must contain only numbers' }) utr: string;
+  @IsIn(['daily_sub_29', 'monthly_699', 'wallet_topup']) purpose: 'daily_sub_29' | 'monthly_699' | 'wallet_topup';
+  @IsNumber() @Min(1) amount: number;
+}
+
+export class RejectUpiDto {
+  @IsOptional() @IsString() reason?: string;
+}
+
 export { IsEnum };

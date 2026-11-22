@@ -7,9 +7,9 @@ import { DataSource, EntityManager, In, IsNull, LessThanOrEqual } from 'typeorm'
 import { DATA_SOURCE } from '../auth/auth.service';
 import {
   Booking, BookingStatus, BookingStatusHistory, CustomerProfile, DriverApproval, DriverAssignmentAttempt, DriverLocation, DriverProfile, FareEstimate,
-  PricingRule, Role, ServiceCity, TripLocationSample, TripRecord, User, Vehicle, VehicleCategory,
+  PricingRule, Role, ServiceCity, TripLocationSample, TripRecord, User, Vehicle, VehicleCategory, UpiPaymentRequest,
 } from '../database/entities';
-import { RegisterDriverDto } from '../common/dto';
+import { RegisterDriverDto, SubmitUtrDto } from '../common/dto';
 import { calculateCancellationFee, calculateFare } from '../fares/fare-engine';
 import { FaresService } from '../fares/fares.service';
 import { haversineKm, LatLng } from '../maps/providers';
@@ -978,6 +978,114 @@ export class BookingsService implements OnModuleInit, OnModuleDestroy {
       approvedDrivers,
       totalCustomers,
       totalRevenue: revenue.toFixed(2),
+    };
+  }
+
+  /* ---------------------- UPI UTR Verification ---------------------- */
+
+  async submitDriverUpi(userId: string, dto: SubmitUtrDto) {
+    const dp = await this.driverProfileFor(userId);
+    const existing = await this.ds.getRepository(UpiPaymentRequest).findOne({ where: { utrNumber: dto.utr } });
+    if (existing) {
+      throw new ConflictException('This 12-digit UTR has already been submitted.');
+    }
+
+    const req = await this.ds.getRepository(UpiPaymentRequest).save({
+      driverProfileId: dp.id,
+      driverName: dp.name || 'Driver',
+      driverPhone: dp.phone ?? null,
+      purpose: dto.purpose,
+      amount: dto.amount.toFixed(2),
+      utrNumber: dto.utr,
+      status: 'pending_approval',
+    });
+
+    return {
+      success: true,
+      message: 'Payment submitted with UTR. Pending admin approval.',
+      request: req,
+    };
+  }
+
+  async getDriverUpiHistory(userId: string) {
+    const dp = await this.driverProfileFor(userId);
+    return this.ds.getRepository(UpiPaymentRequest).find({
+      where: { driverProfileId: dp.id },
+      order: { createdAt: 'DESC' },
+      take: 20,
+    });
+  }
+
+  async adminListUpiPayments(status?: string) {
+    const qb = this.ds.getRepository(UpiPaymentRequest).createQueryBuilder('u').orderBy('u.createdAt', 'DESC');
+    if (status && status !== 'all') {
+      qb.andWhere('u.status = :status', { status });
+    }
+    const items = await qb.getMany();
+    return { total: items.length, items };
+  }
+
+  async adminApproveUpiPayment(id: string) {
+    const repo = this.ds.getRepository(UpiPaymentRequest);
+    const req = await repo.findOne({ where: { id } });
+    if (!req) throw new NotFoundException('UPI payment request not found');
+    if (req.status === 'approved') return { success: true, message: 'Payment already approved' };
+
+    const dpRepo = this.ds.getRepository(DriverProfile);
+    const dp = await dpRepo.findOne({ where: { id: req.driverProfileId } });
+    if (!dp) throw new NotFoundException('Associated driver profile not found');
+
+    const now = new Date();
+    if (req.purpose === 'daily_sub_29') {
+      const currentExpiry = dp.subscriptionExpiresAt && new Date(dp.subscriptionExpiresAt) > now
+        ? new Date(dp.subscriptionExpiresAt)
+        : now;
+      const newExpiry = new Date(currentExpiry.getTime() + 24 * 3600 * 1000);
+      await dpRepo.update(dp.id, {
+        pricingPlan: 'daily_sub_29',
+        subscriptionExpiresAt: newExpiry,
+      });
+    } else if (req.purpose === 'monthly_699') {
+      const currentExpiry = dp.subscriptionExpiresAt && new Date(dp.subscriptionExpiresAt) > now
+        ? new Date(dp.subscriptionExpiresAt)
+        : now;
+      const newExpiry = new Date(currentExpiry.getTime() + 30 * 24 * 3600 * 1000);
+      await dpRepo.update(dp.id, {
+        pricingPlan: 'daily_sub_29',
+        subscriptionExpiresAt: newExpiry,
+      });
+    } else if (req.purpose === 'wallet_topup') {
+      const cur = Number(dp.walletBalance || 0);
+      await dpRepo.update(dp.id, {
+        walletBalance: (cur + Number(req.amount)).toFixed(2),
+      });
+    }
+
+    await repo.update(req.id, {
+      status: 'approved',
+      reviewedAt: now,
+    });
+
+    return {
+      success: true,
+      message: `UPI Payment of ₹${req.amount} approved! Plan / Wallet updated for driver ${dp.name}.`,
+    };
+  }
+
+  async adminRejectUpiPayment(id: string, reason?: string) {
+    const repo = this.ds.getRepository(UpiPaymentRequest);
+    const req = await repo.findOne({ where: { id } });
+    if (!req) throw new NotFoundException('UPI payment request not found');
+
+    await repo.update(req.id, {
+      status: 'rejected',
+      rejectionReason: reason || 'Payment not verified in bank account',
+      reviewedAt: new Date(),
+    });
+
+    return {
+      success: true,
+      message: 'UPI payment request rejected.',
     };
   }
 }
