@@ -166,6 +166,7 @@ export class DriverProfile {
   @Column({ type: 'varchar', length: 20, default: DriverApproval.Pending }) approval: DriverApproval;
   @Column({ type: 'varchar', length: 30, default: DriverPlan.Commission15 }) pricingPlan: string;
   @Column({ type: 'timestamptz', nullable: true }) subscriptionExpiresAt: Date | null;
+  @Column({ type: 'timestamptz', nullable: true }) lastCommissionSettledAt: Date | null;
   @Column({ type: 'numeric', precision: 12, scale: 2, default: 0, transformer: decimalTransformer }) walletBalance: string;
   @Index() @Column({ default: false }) isOnline: boolean;
   @Column({ default: false }) onActiveTrip: boolean;
@@ -363,7 +364,7 @@ export class UpiPaymentRequest {
   @Index() @Column({ type: 'uuid' }) driverProfileId: string;
   @Column({ type: 'varchar', length: 100 }) driverName: string;
   @Column({ type: 'varchar', length: 25, nullable: true }) driverPhone: string | null;
-  @Column({ type: 'varchar', length: 30 }) purpose: string; // 'daily_sub_29' | 'monthly_699' | 'wallet_topup'
+  @Column({ type: 'varchar', length: 40 }) purpose: string; // 'daily_sub_29' | 'monthly_699' | 'wallet_topup' | 'commission_settlement'
   @Column({ type: 'numeric', precision: 10, scale: 2 }) amount: string;
   @Index({ unique: true }) @Column({ type: 'varchar', length: 20 }) utrNumber: string;
   @Column({ type: 'varchar', length: 30, default: 'pending_approval' }) status: string; // 'pending_approval' | 'approved' | 'rejected'

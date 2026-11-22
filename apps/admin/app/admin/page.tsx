@@ -252,10 +252,12 @@ export default function DashboardPage() {
                     <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full uppercase tracking-wider ${
                       item.purpose === 'daily_sub_29' ? 'bg-purple-100 text-purple-800' :
                       item.purpose === 'monthly_699' ? 'bg-blue-100 text-blue-800' :
+                      item.purpose === 'commission_settlement' ? 'bg-amber-100 text-amber-900 border border-amber-300' :
                       'bg-emerald-100 text-emerald-800'
                     }`}>
                       {item.purpose === 'daily_sub_29' ? '₹29 Daily Pass' :
                        item.purpose === 'monthly_699' ? '₹699 Monthly Pass' :
+                       item.purpose === 'commission_settlement' ? '10-Day Commission Settlement' :
                        'Wallet Top-Up'}
                     </span>
                   </div>

@@ -7,7 +7,7 @@ import { DataSource, EntityManager, In, IsNull, LessThanOrEqual } from 'typeorm'
 import { DATA_SOURCE } from '../auth/auth.service';
 import {
   Booking, BookingStatus, BookingStatusHistory, CustomerProfile, DriverApproval, DriverAssignmentAttempt, DriverLocation, DriverProfile, FareEstimate,
-  PricingRule, Role, ServiceCity, TripLocationSample, TripRecord, User, Vehicle, VehicleCategory, UpiPaymentRequest,
+  PricingRule, Role, ServiceCity, TripLocationSample, TripRecord, User, Vehicle, VehicleCategory, UpiPaymentRequest, DriverPlan,
 } from '../database/entities';
 import { RegisterDriverDto, SubmitUtrDto } from '../common/dto';
 import { calculateCancellationFee, calculateFare } from '../fares/fare-engine';
@@ -217,17 +217,81 @@ export class BookingsService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
+  /** Helper to calculate 10-day commission settlement cycle for commission_15 and flat_fee_15 */
+  getDriverCommissionCycle(dp: DriverProfile, completedTrips: Booking[] = []) {
+    const cycleStart = dp.lastCommissionSettledAt
+      ? new Date(dp.lastCommissionSettledAt)
+      : new Date(dp.createdAt || Date.now());
+
+    const CYCLE_DAYS = 10;
+    const cycleDueDate = new Date(cycleStart.getTime() + CYCLE_DAYS * 24 * 3600 * 1000);
+    const now = new Date();
+    const msRemaining = cycleDueDate.getTime() - now.getTime();
+    const daysRemaining = Math.max(0, Math.ceil(msRemaining / (24 * 3600 * 1000)));
+    const isOverdue = msRemaining <= 0;
+
+    const plan = dp.pricingPlan || 'commission_15';
+    const requiresSettlement = plan === 'commission_15' || plan === 'flat_fee_15';
+
+    const trips = (completedTrips || []).filter(
+      (b) => b.driverProfileId === dp.id &&
+             b.status === BookingStatus.Completed &&
+             new Date(b.createdAt) >= cycleStart
+    );
+
+    let cycleCommissionOwed = 0;
+    for (const b of trips) {
+      const fare = Number(b.finalTotal || b.estimatedTotal || 0);
+      if (plan === 'flat_fee_15') {
+        cycleCommissionOwed += Math.min(fare, 15);
+      } else if (plan === 'commission_15') {
+        cycleCommissionOwed += fare * 0.15;
+      }
+    }
+
+    const isBlocked = requiresSettlement && isOverdue && cycleCommissionOwed > 0;
+
+    return {
+      pricingPlan: plan,
+      requiresSettlement,
+      cycleStartDate: cycleStart.toISOString(),
+      cycleDueDate: cycleDueDate.toISOString(),
+      daysRemaining,
+      isOverdue,
+      cycleTripsCount: trips.length,
+      cycleCommissionOwed: Number(cycleCommissionOwed.toFixed(2)),
+      isBlocked,
+      upiId: 'revathimss7-3@okicici',
+      upiName: 'Revathi',
+    };
+  }
+
   /** Online, approved, idle, matching-category drivers within radius, nearest first. */
   async eligibleDrivers(booking: Booking): Promise<{ driverProfileId: string; distanceKm: number }[]> {
     const drivers = await this.ds.getRepository(DriverProfile).find({ where: { isOnline: true, onActiveTrip: false, approval: DriverApproval.Approved } });
     if (!drivers.length) return [];
-    const ids = drivers.map((d) => d.id);
+
+    // Filter out drivers with overdue 10-day commission
+    const unblockedDrivers: DriverProfile[] = [];
+    for (const d of drivers) {
+      if (d.pricingPlan === 'commission_15' || d.pricingPlan === 'flat_fee_15') {
+        const completed = await this.ds.getRepository(Booking).find({
+          where: { driverProfileId: d.id, status: BookingStatus.Completed },
+        });
+        const cycle = this.getDriverCommissionCycle(d, completed);
+        if (cycle.isBlocked) continue; // Blocked: excluded from ride dispatch
+      }
+      unblockedDrivers.push(d);
+    }
+    if (!unblockedDrivers.length) return [];
+
+    const ids = unblockedDrivers.map((d) => d.id);
     const [vehicles, locs] = await Promise.all([
       this.ds.getRepository(Vehicle).find({ where: { driverProfileId: In(ids), categoryId: booking.categoryId, isActive: true } }),
       this.ds.getRepository(DriverLocation).find({ where: { driverProfileId: In(ids) } }),
     ]);
     const okIds = new Set(vehicles.map((v) => v.driverProfileId));
-    const driverMap = new Map(drivers.map((d) => [d.id, d]));
+    const driverMap = new Map(unblockedDrivers.map((d) => [d.id, d]));
     const radius = this.fares['radiusKm'] as number;
     let list = locs
       .filter((l) => okIds.has(l.driverProfileId))
@@ -293,6 +357,17 @@ export class BookingsService implements OnModuleInit, OnModuleDestroy {
       const balance = Number(p.walletBalance || 0);
       if (balance < -200) {
         throw err(402, 'WALLET_OVERDRAFT', `Wallet balance is -₹${Math.abs(balance).toFixed(2)}. Please recharge your wallet (minimum overdraft limit is -₹200) to go online.`);
+      }
+
+      // 10-day commission settlement check for commission_15 and flat_fee_15
+      if (p.pricingPlan === 'commission_15' || p.pricingPlan === 'flat_fee_15') {
+        const completed = await this.ds.getRepository(Booking).find({
+          where: { driverProfileId: p.id, status: BookingStatus.Completed },
+        });
+        const cycle = this.getDriverCommissionCycle(p, completed);
+        if (cycle.isBlocked) {
+          throw err(402, 'COMMISSION_OVERDUE', `10-Day platform commission of ₹${cycle.cycleCommissionOwed.toFixed(2)} is overdue. Please scan the admin UPI QR code and submit your 12-digit UTR to unblock your account.`);
+        }
       }
     }
     await this.ds.getRepository(DriverProfile).update(p.id, { isOnline: online });
@@ -695,10 +770,13 @@ export class BookingsService implements OnModuleInit, OnModuleDestroy {
       };
     });
 
+    const cycle = this.getDriverCommissionCycle(dp, completed);
+
     return {
       pricingPlan: plan,
       isSubscriptionActive: isSubActive,
       subscriptionExpiresAt: dp.subscriptionExpiresAt,
+      commissionCycle: cycle,
       walletBalance: Number(walletBalance.toFixed(2)),
       todayEarnings: Number(todayDriverNet.toFixed(2)),
       totalEarnings: Number(totalDriverNet.toFixed(2)),
@@ -1054,6 +1132,10 @@ export class BookingsService implements OnModuleInit, OnModuleDestroy {
         pricingPlan: 'daily_sub_29',
         subscriptionExpiresAt: newExpiry,
       });
+    } else if (req.purpose === 'commission_settlement') {
+      await dpRepo.update(dp.id, {
+        lastCommissionSettledAt: now,
+      });
     } else if (req.purpose === 'wallet_topup') {
       const cur = Number(dp.walletBalance || 0);
       await dpRepo.update(dp.id, {
@@ -1066,9 +1148,13 @@ export class BookingsService implements OnModuleInit, OnModuleDestroy {
       reviewedAt: now,
     });
 
+    const msg = req.purpose === 'commission_settlement'
+      ? `10-Day commission settlement of ₹${req.amount} approved! Driver ${dp.name} unblocked and new 10-day cycle started.`
+      : `UPI Payment of ₹${req.amount} approved! Plan / Wallet updated for driver ${dp.name}.`;
+
     return {
       success: true,
-      message: `UPI Payment of ₹${req.amount} approved! Plan / Wallet updated for driver ${dp.name}.`,
+      message: msg,
     };
   }
 

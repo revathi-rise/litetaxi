@@ -109,7 +109,7 @@ export class VerifyRazorpayPaymentDto {
 
 export class SubmitUtrDto {
   @IsString() @Length(12, 12, { message: 'UTR must be exactly 12 digits' }) @Matches(/^\d{12}$/, { message: 'UTR must contain only numbers' }) utr: string;
-  @IsIn(['daily_sub_29', 'monthly_699', 'wallet_topup']) purpose: 'daily_sub_29' | 'monthly_699' | 'wallet_topup';
+  @IsIn(['daily_sub_29', 'monthly_699', 'wallet_topup', 'commission_settlement']) purpose: 'daily_sub_29' | 'monthly_699' | 'wallet_topup' | 'commission_settlement';
   @IsNumber() @Min(1) amount: number;
 }
 

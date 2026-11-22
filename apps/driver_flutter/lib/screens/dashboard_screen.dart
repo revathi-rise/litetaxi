@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../core/brand_assets.dart';
 import '../core/driver_api_client.dart';
 import '../core/theme.dart';
@@ -37,6 +39,8 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> {
   // Cached wallet stats for quick header badge
   double _todayEarnings = 0.0;
   double _walletBalance = 0.0;
+  bool _isCommissionBlocked = false;
+  double _commissionOwed = 0.0;
 
   // Default Coimbatore center if GPS not ready
   static const LatLng _defaultCenter = LatLng(10.9619, 76.9806);
@@ -66,10 +70,13 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> {
   Future<void> _loadQuickWallet() async {
     try {
       final w = await _api.getWallet();
+      final cycle = w['commissionCycle'] as Map<String, dynamic>?;
       if (mounted) {
         setState(() {
           _todayEarnings = (w['todayEarnings'] as num?)?.toDouble() ?? 0.0;
           _walletBalance = (w['walletBalance'] as num?)?.toDouble() ?? 0.0;
+          _isCommissionBlocked = cycle?['isBlocked'] == true;
+          _commissionOwed = (cycle?['cycleCommissionOwed'] as num?)?.toDouble() ?? 0.0;
         });
       }
     } catch (_) {}
@@ -113,12 +120,24 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> {
     } catch (e) {
       setState(() => _toggleLoading = false);
       if (mounted) {
+        final errText = e.toString().replaceAll('Exception: ', '');
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(e.toString().replaceAll('Exception: ', '')),
+            content: Text(errText),
             backgroundColor: Colors.red,
           ),
         );
+        if (errText.contains('COMMISSION_OVERDUE') || errText.contains('commission')) {
+          showDriverUpiPaymentDialog(
+            context,
+            api: _api,
+            amount: _commissionOwed > 0 ? _commissionOwed : 100.0,
+            purpose: 'commission_settlement',
+            title: '10-Day Commission Settlement',
+            subtitle: 'Account Blocked: Settle platform commission to go online and receive rides.',
+            onSuccess: _loadQuickWallet,
+          );
+        }
       }
     }
   }
@@ -443,30 +462,33 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> {
                       ),
 
                       // Quick Wallet Pill Button
-                      InkWell(
-                        onTap: _openWalletModal,
-                        borderRadius: BorderRadius.circular(20),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFFAF5FF),
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(color: DriverColors.primary.withOpacity(0.3)),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(Icons.account_balance_wallet, size: 15, color: DriverColors.primary),
-                              const SizedBox(width: 4),
-                              Text(
-                                '₹${_todayEarnings.toStringAsFixed(0)}',
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                  color: DriverColors.primaryDark,
+                      Tooltip(
+                        message: 'Wallet: ₹${_walletBalance.toStringAsFixed(2)} | Today: ₹${_todayEarnings.toStringAsFixed(0)}',
+                        child: InkWell(
+                          onTap: _openWalletModal,
+                          borderRadius: BorderRadius.circular(20),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFAF5FF),
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(color: DriverColors.primary.withOpacity(0.3)),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.account_balance_wallet, size: 15, color: DriverColors.primary),
+                                const SizedBox(width: 4),
+                                Text(
+                                  '₹${_todayEarnings.toStringAsFixed(0)}',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                    color: DriverColors.primaryDark,
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                       ),
@@ -497,6 +519,69 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> {
               ),
             ),
           ),
+
+          // ── Persistent Overdue Commission Warning Banner ──
+          if (_isCommissionBlocked)
+            Positioned(
+              top: MediaQuery.of(context).padding.top + 76,
+              left: 16,
+              right: 16,
+              child: Material(
+                elevation: 6,
+                borderRadius: BorderRadius.circular(14),
+                color: Colors.red.shade800,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: () {
+                    showDriverUpiPaymentDialog(
+                      context,
+                      api: _api,
+                      amount: _commissionOwed > 0 ? _commissionOwed : 100.0,
+                      purpose: 'commission_settlement',
+                      title: '10-Day Commission Settlement',
+                      subtitle: 'Scan QR & submit 12-digit UTR to unblock your account.',
+                      onSuccess: _loadQuickWallet,
+                    );
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.warning_amber_rounded, color: Colors.white, size: 24),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Text(
+                                'ACCOUNT BLOCKED: Commission Overdue',
+                                style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
+                              ),
+                              Text(
+                                '10-day platform fee of ₹${_commissionOwed.toStringAsFixed(2)} is overdue. Tap to pay via QR & unblock.',
+                                style: const TextStyle(color: Colors.white70, fontSize: 11),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: const Text(
+                            'PAY QR',
+                            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Colors.red),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
 
           // ── Incoming Ride Request Modal (Overlaid) ──
           if (_incomingRequest != null)
@@ -1079,6 +1164,294 @@ class _RidesModalCard extends StatelessWidget {
   }
 }
 
+// ─────────────────── SHARED: UPI QR PAYMENT & UTR SUBMISSION DIALOG ───────────────────
+
+Future<void> showDriverUpiPaymentDialog(
+  BuildContext context, {
+  required DriverApiClient api,
+  required double amount,
+  required String purpose, // 'daily_sub_29', 'commission_settlement', 'wallet_topup'
+  required String title,
+  String? subtitle,
+  VoidCallback? onSuccess,
+}) async {
+  final utrController = TextEditingController();
+  bool submitting = false;
+
+  await showDialog(
+    context: context,
+    builder: (ctx) => StatefulBuilder(
+      builder: (context, setDialogState) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        titlePadding: const EdgeInsets.fromLTRB(20, 20, 20, 10),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+        actionsPadding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+        title: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: DriverColors.primary.withOpacity(0.12),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.qr_code_2, color: DriverColors.primary, size: 24),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black87),
+                  ),
+                  if (subtitle != null)
+                    Text(
+                      subtitle,
+                      style: const TextStyle(fontSize: 11, color: Colors.black54),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              const SizedBox(height: 6),
+
+              // ── QR Code Image Frame ──
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: Colors.purple.shade200, width: 2),
+                  boxShadow: const [
+                    BoxShadow(color: Colors.black12, blurRadius: 10, offset: Offset(0, 4)),
+                  ],
+                ),
+                child: Column(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: Image.asset(
+                        'assets/images/admin_upi_qr.jpg',
+                        width: 220,
+                        height: 220,
+                        fit: BoxFit.contain,
+                        errorBuilder: (ctx, err, stack) => Container(
+                          width: 220,
+                          height: 220,
+                          color: Colors.grey.shade100,
+                          child: const Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(Icons.qr_code_2, size: 70, color: Colors.black45),
+                              SizedBox(height: 6),
+                              Text('Scan to Pay via UPI', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    const Text(
+                      'Scan with Google Pay, PhonePe, or Paytm',
+                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Colors.black87),
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: 12),
+
+              // ── Beneficiary Details & 1-Tap Copy / Launch ──
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                decoration: BoxDecoration(
+                  color: Colors.purple.shade50,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: Colors.purple.shade200),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'Beneficiary: Revathi',
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.black87),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: Colors.purple.shade700,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            '₹${amount.toStringAsFixed(2)}',
+                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.white),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: SelectableText(
+                            'UPI ID: revathimss7-3@okicici',
+                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.purple.shade900),
+                          ),
+                        ),
+                        InkWell(
+                          onTap: () {
+                            Clipboard.setData(const ClipboardData(text: 'revathimss7-3@okicici'));
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('UPI ID copied to clipboard!'), duration: Duration(seconds: 2)),
+                            );
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(color: Colors.purple.shade300),
+                            ),
+                            child: const Row(
+                              children: [
+                                Icon(Icons.copy, size: 12, color: DriverColors.primary),
+                                SizedBox(width: 4),
+                                Text('Copy', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: DriverColors.primary)),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    // Quick UPI App Launcher
+                    OutlinedButton.icon(
+                      icon: const Icon(Icons.open_in_new, size: 14),
+                      label: const Text('Pay Directly in UPI App', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: DriverColors.primaryDark,
+                        side: BorderSide(color: Colors.purple.shade400),
+                        minimumSize: const Size.fromHeight(34),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      ),
+                      onPressed: () async {
+                        final uri = Uri.parse('upi://pay?pa=revathimss7-3@okicici&pn=Revathi&am=${amount.toStringAsFixed(2)}&cu=INR&tn=${Uri.encodeComponent(title)}');
+                        try {
+                          final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+                          if (!launched) {
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(content: Text('Could not open UPI app directly. Please scan the QR code above or copy UPI ID.'), backgroundColor: Colors.orange),
+                              );
+                            }
+                          }
+                        } catch (_) {
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('Please scan the QR code using Google Pay, PhonePe, or Paytm.'), backgroundColor: Colors.orange),
+                            );
+                          }
+                        }
+                      },
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: 12),
+
+              // ── Step 2: 12-Digit UTR Input ──
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'Step 2: Enter 12-Digit UTR from payment receipt:',
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.grey.shade800),
+                ),
+              ),
+              const SizedBox(height: 6),
+              TextField(
+                controller: utrController,
+                keyboardType: TextInputType.number,
+                maxLength: 12,
+                decoration: InputDecoration(
+                  hintText: 'e.g. 632514892104',
+                  prefixIcon: const Icon(Icons.receipt_long, color: DriverColors.primary),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                  counterText: '',
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                ),
+              ),
+              const SizedBox(height: 4),
+              const Align(
+                alignment: Alignment.centerLeft,
+                child: Text('Admin will cross-check with UPI notifications and immediately unblock/approve.', style: TextStyle(fontSize: 10, color: Colors.grey)),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: submitting ? null : () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: DriverColors.primaryDark,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            ),
+            onPressed: submitting ? null : () async {
+              final utr = utrController.text.trim();
+              if (utr.length != 12 || !RegExp(r'^\d{12}$').hasMatch(utr)) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Please enter a valid 12-digit numeric UTR number'), backgroundColor: Colors.red),
+                );
+                return;
+              }
+              setDialogState(() => submitting = true);
+              try {
+                final res = await api.submitUtrPayment(utr: utr, purpose: purpose, amount: amount);
+                if (ctx.mounted) Navigator.pop(ctx);
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(res['message'] ?? 'UTR submitted! Awaiting Admin approval.'),
+                      backgroundColor: Colors.green,
+                    ),
+                  );
+                }
+                onSuccess?.call();
+              } catch (e) {
+                setDialogState(() => submitting = false);
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Failed to submit UTR: $e'), backgroundColor: Colors.red),
+                  );
+                }
+              }
+            },
+            child: submitting
+                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                : const Text('Submit UTR', style: TextStyle(fontWeight: FontWeight.bold)),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
 // ─────────────────── MODAL CARD: WALLET & EARNINGS (NO GESTURE CONFLICT) ───────────────────
 
 class _WalletModalCard extends StatefulWidget {
@@ -1288,107 +1661,23 @@ class _WalletModalCardState extends State<_WalletModalCard> {
     }
   }
 
-  void _showUpiUtrDialog({double amount = 29.0, String purpose = 'daily_sub_29'}) {
-    final utrController = TextEditingController();
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Row(
-          children: const [
-            Icon(Icons.qr_code_2, color: DriverColors.primaryDark),
-            SizedBox(width: 8),
-            Text('UPI Payment Verification', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-          ],
-        ),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Colors.purple.shade50,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.purple.shade200),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('1. Pay via any UPI App (GPay/PhonePe):', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                    const SizedBox(height: 4),
-                    SelectableText(
-                      'UPI ID: litetaxi@upi',
-                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Colors.purple.shade800),
-                    ),
-                    Text('Amount: ₹${amount.toStringAsFixed(0)}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.black87)),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 14),
-              const Text('2. Enter 12-Digit UPI Ref / UTR from receipt:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 6),
-              TextField(
-                controller: utrController,
-                keyboardType: TextInputType.number,
-                maxLength: 12,
-                decoration: InputDecoration(
-                  hintText: 'e.g. 632514892104',
-                  prefixIcon: const Icon(Icons.receipt_long),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                  counterText: '',
-                ),
-              ),
-              const SizedBox(height: 4),
-              const Text('Admin will verify this UTR against bank records and approve your pass.', style: TextStyle(fontSize: 11, color: Colors.grey)),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: DriverColors.primaryDark,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-            ),
-            onPressed: () async {
-              final utr = utrController.text.trim();
-              if (utr.length != 12 || !RegExp(r'^\d{12}$').hasMatch(utr)) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Please enter a valid 12-digit numeric UTR number'), backgroundColor: Colors.red),
-                );
-                return;
-              }
-              Navigator.pop(ctx);
-              setState(() => _actionLoading = true);
-              try {
-                final res = await widget.api.submitUtrPayment(utr: utr, purpose: purpose, amount: amount);
-                if (!mounted) return;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(res['message'] ?? 'UTR submitted! Awaiting Admin approval.'),
-                    backgroundColor: Colors.green,
-                  ),
-                );
-                widget.onUpdate();
-              } catch (e) {
-                if (!mounted) return;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('Failed to submit UTR: $e'), backgroundColor: Colors.red),
-                );
-              } finally {
-                if (mounted) setState(() => _actionLoading = false);
-              }
-            },
-            child: const Text('Submit UTR'),
-          ),
-        ],
-      ),
+  void _showUpiUtrDialog({
+    double amount = 29.0,
+    String purpose = 'daily_sub_29',
+    String title = 'UPI Payment Verification',
+    String? subtitle,
+  }) {
+    showDriverUpiPaymentDialog(
+      context,
+      api: widget.api,
+      amount: amount,
+      purpose: purpose,
+      title: title,
+      subtitle: subtitle,
+      onSuccess: () {
+        widget.onUpdate();
+        setState(() {});
+      },
     );
   }
 
@@ -1449,6 +1738,12 @@ class _WalletModalCardState extends State<_WalletModalCard> {
                 final txs = (w['recentTransactions'] as List<dynamic>?) ?? [];
                 final plan = (w['pricingPlan'] ?? 'commission_15').toString();
                 final isSubActive = w['isSubscriptionActive'] == true;
+                final cycle = w['commissionCycle'] as Map<String, dynamic>?;
+                final isCycleBlocked = cycle?['isBlocked'] == true;
+                final cycleCommissionOwed = (cycle?['cycleCommissionOwed'] as num?)?.toDouble() ?? 0.0;
+                final cycleTripsCount = (cycle?['cycleTripsCount'] as num?)?.toInt() ?? 0;
+                final daysRemaining = (cycle?['daysRemaining'] as num?)?.toInt() ?? 10;
+                final isOverdue = cycle?['isOverdue'] == true;
 
                 String planTitle = 'Standard 15% Commission';
                 String planBadge = 'PAY AS YOU GO';
@@ -1549,13 +1844,18 @@ class _WalletModalCardState extends State<_WalletModalCard> {
                       ),
                       const SizedBox(height: 14),
 
-                      // Driver Earnings Plan Card
+                      // Driver Earnings Plan & 10-Day Commission Settlement Card
                       Container(
                         padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: (plan != 'daily_sub_29' && isCycleBlocked) ? Colors.red.shade50 : Colors.white,
                           borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: Colors.grey.shade200),
+                          border: Border.all(
+                            color: (plan != 'daily_sub_29' && isCycleBlocked)
+                                ? Colors.red.shade400
+                                : ((plan != 'daily_sub_29' && isOverdue) ? Colors.amber.shade400 : Colors.grey.shade200),
+                            width: (plan != 'daily_sub_29' && isCycleBlocked) ? 1.5 : 1,
+                          ),
                           boxShadow: [
                             BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 6, offset: const Offset(0, 2)),
                           ],
@@ -1568,12 +1868,28 @@ class _WalletModalCardState extends State<_WalletModalCard> {
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                                   decoration: BoxDecoration(
-                                    color: planColor.withOpacity(0.12),
+                                    color: (plan != 'daily_sub_29' && isCycleBlocked
+                                            ? Colors.red
+                                            : (plan != 'daily_sub_29' && isOverdue
+                                                ? Colors.amber.shade900
+                                                : planColor))
+                                        .withOpacity(0.12),
                                     borderRadius: BorderRadius.circular(6),
                                   ),
                                   child: Text(
-                                    planBadge,
-                                    style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: planColor, letterSpacing: 0.5),
+                                    plan == 'daily_sub_29'
+                                        ? planBadge
+                                        : (isCycleBlocked
+                                            ? 'ACCOUNT BLOCKED'
+                                            : (isOverdue ? 'COMMISSION OVERDUE' : '10-DAY CYCLE: $daysRemaining DAYS LEFT')),
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.bold,
+                                      color: plan != 'daily_sub_29' && isCycleBlocked
+                                          ? Colors.red.shade800
+                                          : (plan != 'daily_sub_29' && isOverdue ? Colors.amber.shade900 : planColor),
+                                      letterSpacing: 0.5,
+                                    ),
                                   ),
                                 ),
                                 const Spacer(),
@@ -1599,11 +1915,17 @@ class _WalletModalCardState extends State<_WalletModalCard> {
                                   ? (isSubActive
                                       ? '✅ Pass is active today! Enjoy 0% commission on all rides.'
                                       : '⚠️ Pass inactive. Activate for ₹29 to enjoy 0% commission today.')
-                                  : (plan == 'flat_fee_15'
-                                      ? '⚡ Flat ₹15 platform fee per ride. Keep 100% of customer fare.'
-                                      : '💼 15% platform commission deducted automatically per trip.'),
-                              style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+                                  : (isCycleBlocked
+                                      ? '🚫 Account blocked! 10-day cycle ended. Settle commission via UPI QR below to receive rides.'
+                                      : (isOverdue
+                                          ? '⚠️ 10-day cycle ended. Settle platform commission to keep receiving rides.'
+                                          : '💼 Driver pays calculated platform commission every 10 days to the Admin UPI QR.')),
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: (plan != 'daily_sub_29' && isCycleBlocked) ? Colors.red.shade900 : Colors.grey.shade700,
+                              ),
                             ),
+                            // Daily Pass Sub Buttons
                             if (plan == 'daily_sub_29' && !isSubActive) ...[
                               const SizedBox(height: 10),
                               Row(
@@ -1632,10 +1954,80 @@ class _WalletModalCardState extends State<_WalletModalCard> {
                                         minimumSize: const Size.fromHeight(38),
                                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                                       ),
-                                      onPressed: _actionLoading ? null : () => _showUpiUtrDialog(amount: 29.0, purpose: 'daily_sub_29'),
+                                      onPressed: _actionLoading
+                                          ? null
+                                          : () => _showUpiUtrDialog(
+                                                amount: 29.0,
+                                                purpose: 'daily_sub_29',
+                                                title: 'Daily Unlimited Pass (₹29)',
+                                                subtitle: 'Scan QR & enter 12-digit UTR for 0% commission pass.',
+                                              ),
                                     ),
                                   ),
                                 ],
+                              ),
+                            ],
+                            // 10-Day Settlement Metrics & Pay QR Button for other two plans
+                            if (plan != 'daily_sub_29') ...[
+                              const SizedBox(height: 10),
+                              Container(
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  color: isCycleBlocked ? Colors.white : Colors.grey.shade50,
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(color: isCycleBlocked ? Colors.red.shade200 : Colors.grey.shade200),
+                                ),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+                                  children: [
+                                    Column(
+                                      children: [
+                                        const Text('Trips in Cycle', style: TextStyle(fontSize: 11, color: Colors.black54)),
+                                        const SizedBox(height: 2),
+                                        Text('$cycleTripsCount', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                                      ],
+                                    ),
+                                    Container(height: 24, width: 1, color: Colors.grey.shade300),
+                                    Column(
+                                      children: [
+                                        const Text('Commission Due', style: TextStyle(fontSize: 11, color: Colors.black54)),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          '₹${cycleCommissionOwed.toStringAsFixed(2)}',
+                                          style: TextStyle(
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.bold,
+                                            color: isCycleBlocked || cycleCommissionOwed > 0 ? Colors.red.shade700 : Colors.green.shade700,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              ElevatedButton.icon(
+                                icon: const Icon(Icons.qr_code_2, size: 16),
+                                label: Text(
+                                  cycleCommissionOwed > 0
+                                      ? 'Scan QR & Settle Commission (₹${cycleCommissionOwed.toStringAsFixed(2)})'
+                                      : 'Scan Admin UPI QR Code',
+                                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                                ),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: isCycleBlocked ? Colors.red.shade700 : DriverColors.primaryDark,
+                                  foregroundColor: Colors.white,
+                                  minimumSize: const Size.fromHeight(40),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                ),
+                                onPressed: () {
+                                  _showUpiUtrDialog(
+                                    amount: cycleCommissionOwed > 0 ? cycleCommissionOwed : 100.0,
+                                    purpose: 'commission_settlement',
+                                    title: '10-Day Commission Settlement',
+                                    subtitle: 'Scan QR & enter 12-digit UTR to unblock your account.',
+                                  );
+                                },
                               ),
                             ],
                           ],
