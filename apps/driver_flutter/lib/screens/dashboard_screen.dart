@@ -1320,7 +1320,7 @@ class _WalletModalCardState extends State<_WalletModalCard> {
                     const SizedBox(height: 4),
                     SelectableText(
                       'UPI ID: litetaxi@upi',
-                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.extrabold, color: Colors.purple.shade800),
+                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Colors.purple.shade800),
                     ),
                     Text('Amount: ₹${amount.toStringAsFixed(0)}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.black87)),
                   ],

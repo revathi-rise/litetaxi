@@ -10,7 +10,7 @@ class DriverApiClient {
 
   // Override at build time: flutter build web --dart-define=API_URL=https://api.example.com
   static const String _apiUrlOverride = String.fromEnvironment('API_URL');
-  String _baseUrl = _apiUrlOverride.isNotEmpty ? '$_apiUrlOverride/api/v1' : 'http://localhost:3001/api/v1';
+  String _baseUrl = _apiUrlOverride.isNotEmpty ? '$_apiUrlOverride/api/v1' : 'https://api.litetaxi.online/api/v1';
   String? _accessToken;
   String? _refreshToken;
   Map<String, dynamic>? _driverUser;
