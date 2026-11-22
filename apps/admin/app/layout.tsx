@@ -14,6 +14,7 @@ import {
   RefreshCw,
   LogOut,
   Sparkles,
+  QrCode,
 } from 'lucide-react';
 import { adminApi } from '../lib/api';
 
@@ -24,15 +25,20 @@ export default function RootLayout({
 }) {
   const pathname = usePathname();
   const [pendingCount, setPendingCount] = useState<number>(0);
+  const [pendingUpiCount, setPendingUpiCount] = useState<number>(0);
   const [activeCount, setActiveCount] = useState<number>(0);
   const [refreshing, setRefreshing] = useState(false);
 
   const fetchBadgeCounts = async () => {
     try {
       setRefreshing(true);
-      const stats = await adminApi.getStats();
+      const [stats, upi] = await Promise.all([
+        adminApi.getStats().catch(() => ({ pendingDrivers: 0, activeRides: 0 })),
+        adminApi.getUpiPayments('pending_approval').catch(() => ({ items: [] })),
+      ]);
       setPendingCount(stats.pendingDrivers || 0);
       setActiveCount(stats.activeRides || 0);
+      setPendingUpiCount(upi.items?.length || 0);
     } catch (e) {
       console.error(e);
     } finally {
@@ -52,6 +58,13 @@ export default function RootLayout({
       href: '/admin',
       icon: LayoutDashboard,
       badge: null,
+    },
+    {
+      label: 'Payment Approvals',
+      href: '/payments',
+      icon: QrCode,
+      badge: pendingUpiCount > 0 ? `${pendingUpiCount} pending` : null,
+      badgeColor: 'bg-amber-500 text-white font-bold',
     },
     {
       label: 'Drivers & Approvals',
@@ -86,7 +99,8 @@ export default function RootLayout({
     pathname === '/drivers' ||
     pathname === '/rides' ||
     pathname === '/bookings' ||
-    pathname === '/customers';
+    pathname === '/customers' ||
+    pathname === '/payments';
 
   return (
     <html lang="en">

@@ -232,7 +232,15 @@ export default function DashboardPage() {
               <p className="text-xs text-slate-500">Cross-check the 12-digit UTR against your bank/UPI notification and click Approve.</p>
             </div>
           </div>
-          <span className="text-xs text-slate-400 font-medium">Auto-refreshes every 5s</span>
+          <div className="flex items-center gap-3">
+            <a
+              href="/payments"
+              className="text-xs font-bold text-purple-600 hover:text-purple-700 bg-purple-50 hover:bg-purple-100 px-3 py-1.5 rounded-lg border border-purple-200 transition flex items-center gap-1"
+            >
+              View All Payments & History <ArrowRight className="w-3.5 h-3.5" />
+            </a>
+            <span className="text-xs text-slate-400 font-medium hidden sm:inline">Auto-refreshes every 5s</span>
+          </div>
         </div>
 
         <div className="p-5 divide-y divide-slate-100">
