@@ -13,6 +13,7 @@ interface ProjectModalData {
   highlights: string[];
   techStack: string[];
   liveUrl?: string;
+  previewImage?: string;
 }
 
 export default function Projects() {
@@ -27,6 +28,7 @@ export default function Projects() {
       badge: 'Media & Entertainment',
       tech: 'NodeJs, NextJs, MySQL, Razorpay',
       emoji: '🎬',
+      previewImage: '/vtagu-preview.jpg',
       gradient: 'from-[#222] to-[#181818]',
       liveUrl: 'https://vtagu.in',
       summary: 'Engineered responsive video streaming and content delivery platform with smooth player controls, secure user profile accounts, premium membership subscription tiers via Razorpay, and administrative video catalog tools.',
@@ -41,6 +43,7 @@ export default function Projects() {
         category: 'Video Streaming & Monetization',
         tech: 'NodeJs, NextJs, MySQL, Razorpay, BunnyCdn',
         badge: 'Streaming & VOD',
+        previewImage: '/vtagu-preview.jpg',
         liveUrl: 'https://vtagu.in',
         overview: 'A full-featured video-on-demand platform offering seamless video streaming, user account management, premium content paywalls, and comprehensive back-office content curation.',
         architecture: [
@@ -288,11 +291,22 @@ export default function Projects() {
               className="bg-slate-900/60 rounded-2xl overflow-hidden border border-slate-800 hover:border-purple-500/40 transition-all flex flex-col group shadow-xl hover:-translate-y-1.5 backdrop-blur-md"
             >
               {/* Banner */}
-              <div className="h-40 bg-gradient-to-br from-purple-950/40 via-slate-900 to-indigo-950/40 relative flex items-center justify-center overflow-hidden border-b border-slate-800">
-                <div className="text-5xl filter drop-shadow-2xl group-hover:scale-110 transition-transform duration-300">
-                  {project.emoji}
-                </div>
-                <div className="absolute top-3 right-3 px-2.5 py-0.5 rounded-full bg-slate-900/80 border border-purple-500/30 text-[10px] font-bold text-purple-300 backdrop-blur-md">
+              <div className="h-44 bg-gradient-to-br from-purple-950/40 via-slate-900 to-indigo-950/40 relative flex items-center justify-center overflow-hidden border-b border-slate-800">
+                {project.previewImage ? (
+                  <div className="w-full h-full relative group-hover:scale-105 transition-transform duration-500">
+                    <img
+                      src={project.previewImage}
+                      alt={project.title}
+                      className="w-full h-full object-cover object-top"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/30 to-transparent" />
+                  </div>
+                ) : (
+                  <div className="text-5xl filter drop-shadow-2xl group-hover:scale-110 transition-transform duration-300">
+                    {project.emoji}
+                  </div>
+                )}
+                <div className="absolute top-3 right-3 px-2.5 py-0.5 rounded-full bg-slate-900/80 border border-purple-500/30 text-[10px] font-bold text-purple-300 backdrop-blur-md z-10">
                   {project.badge}
                 </div>
               </div>
@@ -406,6 +420,17 @@ export default function Projects() {
 
             <h3 className="text-2xl font-bold text-white mb-2">{selectedProject.title}</h3>
             <div className="text-xs font-mono text-cyan-400 mb-5">{selectedProject.tech}</div>
+
+            {selectedProject.previewImage && (
+              <div className="w-full h-52 sm:h-64 rounded-2xl overflow-hidden mb-6 border border-slate-700/60 shadow-xl relative group">
+                <img
+                  src={selectedProject.previewImage}
+                  alt={selectedProject.title}
+                  className="w-full h-full object-cover object-top"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-slate-900/80 via-transparent to-transparent" />
+              </div>
+            )}
 
             <div className="mb-6">
               <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Project Overview</h4>
