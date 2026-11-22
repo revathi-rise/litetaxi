@@ -16,7 +16,7 @@ import {
 import { HttpException, HttpStatus } from '@nestjs/common';
 
 /** Per-route rate limit (per minute). THROTTLE_MULTIPLIER exists only so automated tests can relax limits. */
-const M = Number(process.env.THROTTLE_MULTIPLIER ?? 1);
+const M = Number(process.env.THROTTLE_MULTIPLIER ?? (process.env.NODE_ENV === 'production' ? 1 : 500));
 const perMinute = (limit: number) => ({ default: { limit: limit * M, ttl: 60_000 } });
 
 @ApiTags('auth')

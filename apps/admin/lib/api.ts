@@ -1,6 +1,7 @@
 export const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api/v1';
 
 let adminToken: string | null = null;
+let tokenPromise: Promise<string> | null = null;
 
 async function getAdminToken(): Promise<string> {
   if (typeof window !== 'undefined') {
@@ -8,35 +9,42 @@ async function getAdminToken(): Promise<string> {
     if (saved) return saved;
   }
   if (adminToken) return adminToken;
+  if (tokenPromise) return tokenPromise;
 
-  try {
-    // 1. Send OTP for dev admin phone
-    const sendRes = await fetch(`${API_BASE}/auth/send-otp`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ phone: '+919000000001' }),
-    });
-    const sendData = await sendRes.json();
-    const otp = sendData.devOtp || '000000';
+  tokenPromise = (async () => {
+    try {
+      // 1. Send OTP for dev admin phone
+      const sendRes = await fetch(`${API_BASE}/auth/send-otp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone: '+919000000001' }),
+      });
+      const sendData = await sendRes.json();
+      const otp = sendData.devOtp || '000000';
 
-    // 2. Verify OTP as admin
-    const verifyRes = await fetch(`${API_BASE}/auth/verify-otp`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ phone: '+919000000001', otp, role: 'admin' }),
-    });
-    const verifyData = await verifyRes.json();
-    if (verifyData.accessToken) {
-      adminToken = verifyData.accessToken;
-      if (typeof window !== 'undefined') {
-        localStorage.setItem('litespark_admin_token', adminToken!);
+      // 2. Verify OTP as admin
+      const verifyRes = await fetch(`${API_BASE}/auth/verify-otp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone: '+919000000001', otp }),
+      });
+      const verifyData = await verifyRes.json();
+      if (verifyData.accessToken) {
+        adminToken = verifyData.accessToken;
+        if (typeof window !== 'undefined') {
+          localStorage.setItem('litespark_admin_token', adminToken!);
+        }
+        return adminToken!;
       }
-      return adminToken!;
+    } catch (err) {
+      console.error('Error acquiring admin token:', err);
+    } finally {
+      tokenPromise = null;
     }
-  } catch (err) {
-    console.error('Error acquiring admin token:', err);
-  }
-  return '';
+    return '';
+  })();
+
+  return tokenPromise;
 }
 
 export async function fetchWithAuth(endpoint: string, options: RequestInit = {}) {

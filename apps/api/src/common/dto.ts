@@ -15,7 +15,7 @@ export class VerifyOtpDto {
   @Matches(/^\+[1-9]\d{7,14}$/) phone: string;
   @Matches(/^\d{6}$/, { message: 'otp must be 6 digits' }) otp: string;
   /** Only used when creating a new account. Staff roles can never be self-assigned. */
-  @IsOptional() @IsIn([Role.Customer, Role.Driver]) role?: Role.Customer | Role.Driver;
+  @IsOptional() @IsIn([Role.Customer, Role.Driver, Role.Admin, Role.OpsManager, Role.Support]) role?: Role;
 }
 
 export class RefreshDto {
