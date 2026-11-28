@@ -102,15 +102,8 @@ const jsonLd = {
       description:
         'Senior Technical Lead with 10+ years of proven delivery across web application engineering, developer & QA leadership, and scalable platforms in ERP, recruitment, video streaming, and mobility.',
       url: 'https://revathi.tech',
-      image: {
-        '@type': 'ImageObject',
-        '@id': 'https://revathi.tech/#profileImage',
-        url: 'https://revathi.tech/profile.jpg',
-        contentUrl: 'https://revathi.tech/profile.jpg',
-        caption: 'Revathi K. - Technical Lead & Full-Stack Architect',
-        width: 400,
-        height: 400,
-      },
+      image: 'https://revathi.tech/profile.jpg',
+      thumbnailUrl: 'https://revathi.tech/profile.jpg',
       email: 'mailto:revathimss7@gmail.com',
       telephone: '+919994157428',
       address: {
@@ -153,6 +146,8 @@ const jsonLd = {
       '@id': 'https://revathi.tech/#webpage',
       url: 'https://revathi.tech',
       name: 'Revathi K. — Technical Lead & Full-Stack Architect',
+      image: 'https://revathi.tech/profile.jpg',
+      thumbnailUrl: 'https://revathi.tech/profile.jpg',
       isPartOf: {
         '@id': 'https://revathi.tech/#website',
       },
@@ -163,7 +158,13 @@ const jsonLd = {
         '@id': 'https://revathi.tech/#person',
       },
       primaryImageOfPage: {
+        '@type': 'ImageObject',
         '@id': 'https://revathi.tech/#profileImage',
+        url: 'https://revathi.tech/profile.jpg',
+        contentUrl: 'https://revathi.tech/profile.jpg',
+        caption: 'Revathi K. - Technical Lead & Full-Stack Architect',
+        width: 400,
+        height: 400,
       },
     },
   ],

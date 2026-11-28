@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
@@ -41,6 +42,10 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> {
   double _walletBalance = 0.0;
   bool _isCommissionBlocked = false;
   double _commissionOwed = 0.0;
+  String _pricingPlan = 'commission_15';
+  bool _isSubActive = false;
+  bool _passRolledOver = false;
+  Map<String, dynamic>? _pendingPayment;
 
   // Default Coimbatore center if GPS not ready
   static const LatLng _defaultCenter = LatLng(10.9619, 76.9806);
@@ -77,9 +82,296 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> {
           _walletBalance = (w['walletBalance'] as num?)?.toDouble() ?? 0.0;
           _isCommissionBlocked = cycle?['isBlocked'] == true;
           _commissionOwed = (cycle?['cycleCommissionOwed'] as num?)?.toDouble() ?? 0.0;
+          _pricingPlan = (w['pricingPlan'] ?? 'commission_15').toString();
+          _isSubActive = w['isSubscriptionActive'] == true;
+          _passRolledOver = w['passRolledOver'] == true;
+          _pendingPayment = w['pendingPayment'] as Map<String, dynamic>?;
         });
       }
     } catch (_) {}
+  }
+
+  Future<void> _activateWalletPass(String tier) async {
+    setState(() => _toggleLoading = true);
+    try {
+      final res = await _api.activateSubscription(tier: tier);
+      await _loadQuickWallet();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(res['message'] ?? '0% Commission Pass activated!'),
+          backgroundColor: Colors.green,
+        ),
+      );
+      await _toggleOnline(true);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _toggleLoading = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString().replaceAll('Exception: ', '')), backgroundColor: Colors.red),
+      );
+    }
+  }
+
+  void _showPaymentPendingAlert() {
+    final utr = _pendingPayment?['utrNumber'] ?? _pendingPayment?['utr'] ?? 'Submitted';
+    final amount = _pendingPayment?['amount'] ?? 29;
+    showDialog(
+      context: context,
+      barrierDismissible: true,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(color: Colors.amber.shade100, shape: BoxShape.circle),
+              child: const Icon(Icons.hourglass_top_rounded, color: Colors.orange, size: 24),
+            ),
+            const SizedBox(width: 12),
+            const Expanded(
+              child: Text(
+                'Waiting for Approval',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17),
+              ),
+            ),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.amber.shade50,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.amber.shade300),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: const [
+                      Icon(Icons.check_circle_outline, color: Colors.green, size: 18),
+                      SizedBox(width: 8),
+                      Text(
+                        'Payment Details Submitted',
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.black87),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Text('• Amount: ₹$amount', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                  Text('• 12-Digit UTR: $utr', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Status: Pending Admin Verification',
+                    style: TextStyle(fontSize: 12, color: Colors.deepOrange, fontWeight: FontWeight.bold),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              'Your UTR has been submitted to Admin. Once approved, trips will be enabled automatically with 0% platform commission.',
+              style: TextStyle(fontSize: 12, color: Colors.black87),
+            ),
+          ],
+        ),
+        actionsPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Close', style: TextStyle(color: Colors.grey)),
+          ),
+          ElevatedButton.icon(
+            icon: const Icon(Icons.refresh, size: 16),
+            label: const Text('Check Status'),
+            style: ElevatedButton.styleFrom(backgroundColor: DriverColors.primary),
+            onPressed: () async {
+              Navigator.pop(ctx);
+              await _loadQuickWallet();
+              if (mounted) {
+                if (_isSubActive || (!_isCommissionBlocked && _pricingPlan != 'daily_sub_29')) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Payment approved! You can now enable trips.'), backgroundColor: Colors.green),
+                  );
+                } else {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Still awaiting admin approval. Please check again shortly.')),
+                  );
+                }
+              }
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showDailyPassRequiredAlert() {
+    if (_pendingPayment != null) {
+      _showPaymentPendingAlert();
+      return;
+    }
+    showDialog(
+      context: context,
+      barrierDismissible: true,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(color: Colors.amber.shade100, shape: BoxShape.circle),
+              child: Icon(Icons.bolt, color: Colors.amber.shade900, size: 24),
+            ),
+            const SizedBox(width: 12),
+            const Expanded(
+              child: Text(
+                'Daily Pass Required',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17),
+              ),
+            ),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'You selected the Daily Unlimited Pass plan (₹29/day).',
+              style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Please pay ₹29 to activate your pass and start receiving rides with 0% platform commission.',
+              style: TextStyle(fontSize: 13, color: Colors.black87),
+            ),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.green.shade50,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.green.shade200),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: const [
+                  Text('✨ 0% Platform Commission Today', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Colors.green)),
+                  SizedBox(height: 4),
+                  Text('🛡️ Rollover Protection: If you complete 0 rides today, your pass automatically extends to the next day!', style: TextStyle(fontSize: 11, color: Colors.black87)),
+                ],
+              ),
+            ),
+          ],
+        ),
+        actionsPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel', style: TextStyle(color: Colors.grey)),
+          ),
+          if (_walletBalance >= 29)
+            ElevatedButton(
+              onPressed: () {
+                Navigator.pop(ctx);
+                _activateWalletPass('daily_29');
+              },
+              style: ElevatedButton.styleFrom(backgroundColor: DriverColors.primaryDark),
+              child: const Text('Wallet (₹29)'),
+            ),
+          ElevatedButton.icon(
+            icon: const Icon(Icons.qr_code_scanner, size: 16),
+            label: const Text('Scan UPI QR (₹29)'),
+            onPressed: () {
+              Navigator.pop(ctx);
+              showDriverUpiPaymentDialog(
+                context,
+                api: _api,
+                amount: 29.0,
+                purpose: 'daily_sub_29',
+                title: 'Daily Unlimited Pass (₹29)',
+                subtitle: 'Scan QR & submit 12-digit UTR for 0% commission pass.',
+                onSuccess: _loadQuickWallet,
+              );
+            },
+            style: ElevatedButton.styleFrom(backgroundColor: DriverColors.primary),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showCommissionOverdueAlert() {
+    if (_pendingPayment != null) {
+      _showPaymentPendingAlert();
+      return;
+    }
+    showDialog(
+      context: context,
+      barrierDismissible: true,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(color: Colors.red.shade100, shape: BoxShape.circle),
+              child: Icon(Icons.block, color: Colors.red.shade800, size: 24),
+            ),
+            const SizedBox(width: 12),
+            const Expanded(
+              child: Text(
+                'Commission Overdue',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17),
+              ),
+            ),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Your 10-day platform commission settlement is overdue.',
+              style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'You owe ₹${_commissionOwed.toStringAsFixed(2)} in platform commission for completed rides. Settle via Admin UPI QR to unblock trips and start receiving rides.',
+              style: const TextStyle(fontSize: 13, color: Colors.black87),
+            ),
+          ],
+        ),
+        actionsPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel', style: TextStyle(color: Colors.grey)),
+          ),
+          ElevatedButton.icon(
+            icon: const Icon(Icons.qr_code_scanner, size: 16),
+            label: Text('Pay ₹${_commissionOwed.toStringAsFixed(2)} via UPI QR'),
+            onPressed: () {
+              Navigator.pop(ctx);
+              showDriverUpiPaymentDialog(
+                context,
+                api: _api,
+                amount: _commissionOwed > 0 ? _commissionOwed : 100.0,
+                purpose: 'commission_settlement',
+                title: '10-Day Commission Settlement',
+                subtitle: 'Scan QR & submit 12-digit UTR to unblock your account.',
+                onSuccess: _loadQuickWallet,
+              );
+            },
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red.shade800),
+          ),
+        ],
+      ),
+    );
   }
 
   void _onLocationChanged() {
@@ -93,6 +385,22 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> {
   }
 
   Future<void> _toggleOnline(bool online) async {
+    if (online) {
+      if (_pendingPayment != null) {
+        _showPaymentPendingAlert();
+        return;
+      }
+      // Point 1: Check if payment is required before enabling trip
+      if (_pricingPlan == 'daily_sub_29' && !_isSubActive) {
+        _showDailyPassRequiredAlert();
+        return;
+      }
+      if (_isCommissionBlocked) {
+        _showCommissionOverdueAlert();
+        return;
+      }
+    }
+
     setState(() => _toggleLoading = true);
     try {
       if (online) {
@@ -121,21 +429,20 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> {
       setState(() => _toggleLoading = false);
       if (mounted) {
         final errText = e.toString().replaceAll('Exception: ', '');
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(errText),
-            backgroundColor: Colors.red,
-          ),
-        );
-        if (errText.contains('COMMISSION_OVERDUE') || errText.contains('commission')) {
-          showDriverUpiPaymentDialog(
-            context,
-            api: _api,
-            amount: _commissionOwed > 0 ? _commissionOwed : 100.0,
-            purpose: 'commission_settlement',
-            title: '10-Day Commission Settlement',
-            subtitle: 'Account Blocked: Settle platform commission to go online and receive rides.',
-            onSuccess: _loadQuickWallet,
+        if (errText.contains('PAYMENT_PENDING_APPROVAL') ||
+            errText.contains('waiting for admin approval') ||
+            errText.contains('awaiting admin approval')) {
+          _showPaymentPendingAlert();
+        } else if (errText.contains('PASS_REQUIRED') || errText.contains('Daily Unlimited Pass')) {
+          _showDailyPassRequiredAlert();
+        } else if (errText.contains('COMMISSION_OVERDUE') || errText.contains('commission')) {
+          _showCommissionOverdueAlert();
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(errText),
+              backgroundColor: Colors.red,
+            ),
           );
         }
       }
@@ -231,6 +538,34 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> {
     });
   }
 
+  Timer? _tripSimulationTimer;
+
+  void _startRouteSimulation(List<dynamic> route) {
+    _tripSimulationTimer?.cancel();
+    if (route.isEmpty) return;
+    int stepIdx = 0;
+    final int stepIncrement = math.max(1, (route.length / 20).round());
+    _tripSimulationTimer = Timer.periodic(const Duration(seconds: 2), (timer) async {
+      if (_activeTrip == null || stepIdx >= route.length) {
+        timer.cancel();
+        return;
+      }
+      final pt = route[stepIdx];
+      double lat = 0.0, lng = 0.0;
+      if (pt is List && pt.length >= 2) {
+        lat = (pt[0] as num).toDouble();
+        lng = (pt[1] as num).toDouble();
+      }
+      if (lat != 0.0 && lng != 0.0) {
+        _loc.setManualPosition(lat, lng);
+        try {
+          await _api.updateLocation(lat, lng);
+        } catch (_) {}
+      }
+      stepIdx += stepIncrement;
+    });
+  }
+
   Future<void> _arriveAtPickup() async {
     if (_activeTrip == null) return;
     setState(() {
@@ -238,6 +573,13 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> {
       _tripActionError = null;
     });
     try {
+      final pickup = _activeTrip!['pickup'];
+      if (pickup != null && pickup['lat'] != null && pickup['lng'] != null) {
+        final pLat = (pickup['lat'] as num).toDouble();
+        final pLng = (pickup['lng'] as num).toDouble();
+        _loc.setManualPosition(pLat, pLng);
+        await _api.updateLocation(pLat, pLng);
+      }
       final updated = await _api.arriveAtPickup(_activeTrip!['id']);
       setState(() {
         _activeTrip = updated['booking'] ?? updated;
@@ -264,11 +606,16 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> {
     });
     try {
       final updated = await _api.startTrip(_activeTrip!['id'], otp);
+      final tripData = updated['booking'] ?? updated;
       setState(() {
-        _activeTrip = updated['booking'] ?? updated;
+        _activeTrip = tripData;
         _tripActionLoading = false;
         _otpController.clear();
       });
+      final route = (tripData['route'] as List<dynamic>?) ??
+          (_activeTrip?['route'] as List<dynamic>?) ??
+          [];
+      _startRouteSimulation(route);
     } catch (e) {
       setState(() {
         _tripActionLoading = false;
@@ -279,6 +626,7 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> {
 
   Future<void> _completeTrip() async {
     if (_activeTrip == null) return;
+    _tripSimulationTimer?.cancel();
     setState(() {
       _tripActionLoading = true;
       _tripActionError = null;
@@ -300,6 +648,7 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> {
 
   Future<void> _confirmCash() async {
     if (_activeTrip == null) return;
+    _tripSimulationTimer?.cancel();
     setState(() {
       _tripActionLoading = true;
       _tripActionError = null;
@@ -520,8 +869,61 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> {
             ),
           ),
 
+          // ── Persistent Waiting for Admin Approval Banner ──
+          if (_pendingPayment != null)
+            Positioned(
+              top: MediaQuery.of(context).padding.top + 76,
+              left: 16,
+              right: 16,
+              child: Material(
+                elevation: 6,
+                borderRadius: BorderRadius.circular(14),
+                color: Colors.amber.shade900,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: _showPaymentPendingAlert,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.hourglass_top_rounded, color: Colors.white, size: 24),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Text(
+                                'PAYMENT SUBMITTED: Waiting for Approval',
+                                style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
+                              ),
+                              Text(
+                                'UTR: ${_pendingPayment!['utrNumber'] ?? _pendingPayment!['utr']} • Admin is verifying your payment.',
+                                style: const TextStyle(color: Colors.white70, fontSize: 11),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: const Text(
+                            'PENDING',
+                            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Colors.deepOrange),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+
           // ── Persistent Overdue Commission Warning Banner ──
-          if (_isCommissionBlocked)
+          if (_pendingPayment == null && _isCommissionBlocked)
             Positioned(
               top: MediaQuery.of(context).padding.top + 76,
               left: 16,
@@ -532,17 +934,7 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> {
                 color: Colors.red.shade800,
                 child: InkWell(
                   borderRadius: BorderRadius.circular(14),
-                  onTap: () {
-                    showDriverUpiPaymentDialog(
-                      context,
-                      api: _api,
-                      amount: _commissionOwed > 0 ? _commissionOwed : 100.0,
-                      purpose: 'commission_settlement',
-                      title: '10-Day Commission Settlement',
-                      subtitle: 'Scan QR & submit 12-digit UTR to unblock your account.',
-                      onSuccess: _loadQuickWallet,
-                    );
-                  },
+                  onTap: _showCommissionOverdueAlert,
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                     child: Row(
@@ -574,6 +966,59 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> {
                           child: const Text(
                             'PAY QR',
                             style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Colors.red),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+
+          // ── Persistent Inactive Daily Pass Warning Banner ──
+          if (_pendingPayment == null && _pricingPlan == 'daily_sub_29' && !_isSubActive)
+            Positioned(
+              top: MediaQuery.of(context).padding.top + 76,
+              left: 16,
+              right: 16,
+              child: Material(
+                elevation: 6,
+                borderRadius: BorderRadius.circular(14),
+                color: Colors.purple.shade900,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: _showDailyPassRequiredAlert,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.bolt, color: Colors.amberAccent, size: 24),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: const [
+                              Text(
+                                'DAILY PASS INACTIVE: Trips Disabled',
+                                style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
+                              ),
+                              Text(
+                                'Pay ₹29 to enable trips (0% commission). 0 rides? Rolls over to next day!',
+                                style: TextStyle(color: Colors.white70, fontSize: 11),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: Colors.amberAccent,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: const Text(
+                            'PAY ₹29',
+                            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Colors.black87),
                           ),
                         ),
                       ],
@@ -1730,6 +2175,7 @@ class _WalletModalCardState extends State<_WalletModalCard> {
                   );
                 }
                 final w = snapshot.data ?? {};
+                final pendingPayment = w['pendingPayment'] as Map<String, dynamic>?;
                 final balance = (w['walletBalance'] as num?)?.toDouble() ?? 0.0;
                 final today = (w['todayEarnings'] as num?)?.toDouble() ?? 0.0;
                 final total = (w['totalEarnings'] as num?)?.toDouble() ?? 0.0;
@@ -1738,6 +2184,7 @@ class _WalletModalCardState extends State<_WalletModalCard> {
                 final txs = (w['recentTransactions'] as List<dynamic>?) ?? [];
                 final plan = (w['pricingPlan'] ?? 'commission_15').toString();
                 final isSubActive = w['isSubscriptionActive'] == true;
+                final passRolledOver = w['passRolledOver'] == true;
                 final cycle = w['commissionCycle'] as Map<String, dynamic>?;
                 final isCycleBlocked = cycle?['isBlocked'] == true;
                 final cycleCommissionOwed = (cycle?['cycleCommissionOwed'] as num?)?.toDouble() ?? 0.0;
@@ -1913,20 +2360,72 @@ class _WalletModalCardState extends State<_WalletModalCard> {
                             Text(
                               plan == 'daily_sub_29'
                                   ? (isSubActive
-                                      ? '✅ Pass is active today! Enjoy 0% commission on all rides.'
-                                      : '⚠️ Pass inactive. Activate for ₹29 to enjoy 0% commission today.')
+                                      ? (passRolledOver
+                                          ? '✅ Pass is active! (0 rides today — automatically extends to tomorrow at no extra charge)'
+                                          : '✅ Pass active today! Expires at 11:59 PM tonight (0% commission on all rides).')
+                                      : (pendingPayment != null
+                                          ? '⏳ Payment submitted! Waiting for Admin verification.'
+                                          : '⚠️ Pass inactive. Pay ₹29 to activate today\'s 0% commission pass. (If no rides today, extends to tomorrow!)'))
                                   : (isCycleBlocked
-                                      ? '🚫 Account blocked! 10-day cycle ended. Settle commission via UPI QR below to receive rides.'
+                                      ? (pendingPayment != null
+                                          ? '⏳ Payment submitted! Waiting for Admin verification to unblock trips.'
+                                          : '🚫 Account blocked! 10-day cycle ended. Settle commission via UPI QR below to receive rides.')
                                       : (isOverdue
-                                          ? '⚠️ 10-day cycle ended. Settle platform commission to keep receiving rides.'
+                                          ? (pendingPayment != null
+                                              ? '⏳ Settlement payment submitted! Waiting for Admin verification.'
+                                              : '⚠️ 10-day cycle ended. Settle platform commission to keep receiving rides.')
                                           : '💼 Driver pays calculated platform commission every 10 days to the Admin UPI QR.')),
                               style: TextStyle(
                                 fontSize: 12,
                                 color: (plan != 'daily_sub_29' && isCycleBlocked) ? Colors.red.shade900 : Colors.grey.shade700,
                               ),
                             ),
-                            // Daily Pass Sub Buttons
-                            if (plan == 'daily_sub_29' && !isSubActive) ...[
+                            // Pending Approval Info Box
+                            if (pendingPayment != null) ...[
+                              const SizedBox(height: 10),
+                              Container(
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: Colors.amber.shade50,
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(color: Colors.amber.shade400),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        const Icon(Icons.hourglass_top_rounded, color: Colors.orange, size: 18),
+                                        const SizedBox(width: 8),
+                                        const Text(
+                                          'Waiting for Admin Approval',
+                                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.deepOrange),
+                                        ),
+                                        const Spacer(),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                          decoration: BoxDecoration(
+                                            color: Colors.orange.shade100,
+                                            borderRadius: BorderRadius.circular(4),
+                                          ),
+                                          child: const Text('PENDING', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.deepOrange)),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 6),
+                                    Text(
+                                      '12-Digit UTR: ${pendingPayment['utrNumber'] ?? pendingPayment['utr']} • ₹${pendingPayment['amount']}',
+                                      style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    const Text(
+                                      'Admin is verifying your payment with bank records. Trips will be enabled automatically once approved.',
+                                      style: TextStyle(fontSize: 11, color: Colors.black87),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ] else if (plan == 'daily_sub_29' && !isSubActive) ...[
                               const SizedBox(height: 10),
                               Row(
                                 children: [
@@ -1968,7 +2467,7 @@ class _WalletModalCardState extends State<_WalletModalCard> {
                               ),
                             ],
                             // 10-Day Settlement Metrics & Pay QR Button for other two plans
-                            if (plan != 'daily_sub_29') ...[
+                            if (plan != 'daily_sub_29' && pendingPayment == null) ...[
                               const SizedBox(height: 10),
                               Container(
                                 padding: const EdgeInsets.all(10),

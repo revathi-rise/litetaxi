@@ -85,7 +85,7 @@ export class AuthService {
       user = await this.ds.getRepository(User).save({ phone, role, status: AccountStatus.Active });
       isNewUser = true;
       if (role === Role.Customer) await this.ds.getRepository(CustomerProfile).save({ userId: user.id, name: null, email: null, savedAddresses: [], notificationPrefs: {}, referralCode: null });
-      if (role === Role.Driver) await this.ds.getRepository(DriverProfile).save({ userId: user.id, name: '', isOnline: false, onActiveTrip: false, cityId: null, isSimulated: false });
+      // Note: DriverProfile is created when the driver fills and submits the registration form
     }
     if (user.status !== AccountStatus.Active) throw new UnauthorizedException({ code: 'ACCOUNT_DISABLED', message: 'Account is not active' });
     return { isNewUser, user: { id: user.id, phone: user.phone, role: user.role }, ...(await this.issueTokens(user, randomUUID())) };

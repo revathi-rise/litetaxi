@@ -418,269 +418,76 @@ class _TrackingScreenState extends State<TrackingScreen> with SingleTickerProvid
               driverHeading: _heading,
               approachTo: approaching ? pickupLL : null,
               approachRoute: approaching ? _approachRoadRoute : null,
-              polylinePoints: inTrip ? activeRoute : (b.route.length > 2 ? b.route : const []),
-              routeColor: inTrip ? const Color(0xFF1A73E8) : const Color(0xFF1E293B),
-              focusDriver: inTrip && _navigationCentered,
+              polylinePoints: b.route.length > 2 ? b.route : const [],
+              routeColor: const Color(0xFF1E293B),
+              focusDriver: false,
               fitKey: _fitKey,
               mapPadding: EdgeInsets.only(
-                top: inTrip ? 120 : 70,
-                bottom: activeSheetHeight,
+                top: 70,
+                bottom: sheetHeight,
               ),
             ),
           ),
 
-          // Top bar / HUD
-          if (inTrip) ...[
-            // Turn-by-Turn Navigation Dark Green Banner (#00594C)
-            Positioned(
-              top: 12,
-              left: 12,
-              right: 12,
-              child: PointerInterceptor(
-                child: SafeArea(
-                  bottom: false,
-                  child: Material(
-                    elevation: 8,
-                    borderRadius: BorderRadius.circular(16),
-                    color: const Color(0xFF00594C),
-                    clipBehavior: Clip.antiAlias,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                          child: Row(
-                            children: [
-                              Icon(
-                                _maneuverIcon(currentNavStep.maneuver),
-                                size: 40,
-                                color: Colors.white,
-                              ),
-                              const SizedBox(width: 14),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      currentNavStep.distanceMeters < 1000
-                                          ? '${currentNavStep.distanceMeters} m'
-                                          : '${(currentNavStep.distanceMeters / 1000).toStringAsFixed(1)} km',
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 24,
-                                        fontWeight: FontWeight.w900,
-                                        letterSpacing: -0.5,
-                                      ),
-                                    ),
-                                    Text(
-                                      currentNavStep.instruction,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 17,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        // Then Strip
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                          color: const Color(0xFF004339),
-                          child: Row(
-                            children: [
-                              const Text(
-                                'Then  ',
-                                style: TextStyle(
-                                  color: Colors.white70,
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              Icon(
-                                _maneuverIcon(nextNavStep.maneuver),
-                                color: Colors.white,
-                                size: 16,
-                              ),
-                              const SizedBox(width: 6),
-                              Expanded(
-                                child: Text(
-                                  nextNavStep.instruction,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: Colors.white70,
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-
-            // Right Floating Utility Buttons
-            Positioned(
-              right: 14,
-              top: 135,
-              child: PointerInterceptor(
-                child: Column(
-                  children: [
-                    _NavCircularButton(
-                      icon: Icons.explore,
-                      iconColor: const Color(0xFFEA4335),
-                      tooltip: 'Compass',
-                      onPressed: () => setState(() => _fitKey++),
-                    ),
-                    const SizedBox(height: 10),
-                    _NavCircularButton(
-                      icon: Icons.search,
-                      tooltip: 'Search along route',
-                      onPressed: () {},
-                    ),
-                    const SizedBox(height: 10),
-                    _NavCircularButton(
-                      icon: _muted ? Icons.volume_off : Icons.volume_up,
-                      tooltip: _muted ? 'Unmute' : 'Mute',
-                      onPressed: () => setState(() => _muted = !_muted),
-                    ),
-                    const SizedBox(height: 10),
-                    _NavCircularButton(
-                      icon: Icons.layers,
-                      tooltip: 'Route overview',
-                      onPressed: () => setState(() {
-                        _navigationCentered = !_navigationCentered;
-                        _fitKey++;
-                      }),
-                    ),
-                    const SizedBox(height: 10),
-                    _NavCircularButton(
-                      icon: Icons.alt_route,
-                      tooltip: 'Alternative routes',
-                      onPressed: () {},
-                    ),
-                  ],
-                ),
-              ),
-            ),
-
-            // Bottom-Left "Re-centre" Pill Button
-            Positioned(
-              left: 16,
-              bottom: activeSheetHeight + 14,
-              child: PointerInterceptor(
-                child: Material(
-                  elevation: 4,
-                  borderRadius: BorderRadius.circular(24),
-                  color: Colors.white,
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(24),
-                    onTap: () => setState(() {
-                      _navigationCentered = true;
-                      _fitKey++;
-                    }),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Transform.rotate(
-                            angle: -math.pi / 4,
-                            child: const Icon(
-                              Icons.navigation,
-                              color: Color(0xFF00594C),
-                              size: 18,
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          const Text(
-                            'Re-centre',
-                            style: TextStyle(
-                              color: Color(0xFF00594C),
-                              fontWeight: FontWeight.w700,
-                              fontSize: 14,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ] else ...[
-            // Non-inTrip Top Bar
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              child: PointerInterceptor(
-                child: SafeArea(
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Row(
-                      children: [
-                        GestureDetector(
-                          onTap: () => Navigator.pop(context),
-                          child: Container(
-                            width: 44,
-                            height: 44,
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(12),
-                              boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 8)],
-                            ),
-                            child: const Icon(Icons.arrow_back, size: 20),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          // Clean Top Bar
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: PointerInterceptor(
+              child: SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Row(
+                    children: [
+                      GestureDetector(
+                        onTap: () => Navigator.pop(context),
+                        child: Container(
+                          width: 44,
+                          height: 44,
                           decoration: BoxDecoration(
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(12),
                             boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 8)],
                           ),
-                          child: Text('Ride #${b.reference}',
-                              style: const TextStyle(fontWeight: FontWeight.w700)),
+                          child: const Icon(Icons.arrow_back, size: 20),
                         ),
-                        const Spacer(),
-                        StatusBadge(status: b.status),
-                      ],
-                    ),
+                      ),
+                      const SizedBox(width: 10),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(12),
+                          boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 8)],
+                        ),
+                        child: Text('Ride #${b.reference}',
+                            style: const TextStyle(fontWeight: FontWeight.w700)),
+                      ),
+                      const Spacer(),
+                      StatusBadge(status: b.status),
+                    ],
                   ),
                 ),
               ),
             ),
+          ),
 
-            // Recenter FAB
-            Positioned(
-              right: 16,
-              bottom: activeSheetHeight + 14,
-              child: PointerInterceptor(
-                child: FloatingActionButton.small(
-                  heroTag: 'tracking_recenter',
-                  backgroundColor: Colors.white,
-                  foregroundColor: AppColors.primary,
-                  tooltip: 'Focus on Ride & Driver',
-                  onPressed: () => setState(() => _fitKey++),
-                  child: const Icon(Icons.gps_fixed),
-                ),
+          // Recenter FAB
+          Positioned(
+            right: 16,
+            bottom: sheetHeight + 14,
+            child: PointerInterceptor(
+              child: FloatingActionButton.small(
+                heroTag: 'tracking_recenter',
+                backgroundColor: Colors.white,
+                foregroundColor: AppColors.primary,
+                tooltip: 'Focus on Ride & Driver',
+                onPressed: () => setState(() => _fitKey++),
+                child: const Icon(Icons.gps_fixed),
               ),
             ),
-          ],
+          ),
 
           // ── Bottom Section ──
           Positioned(
@@ -688,139 +495,38 @@ class _TrackingScreenState extends State<TrackingScreen> with SingleTickerProvid
             left: 0,
             right: 0,
             child: PointerInterceptor(
-              child: inTrip && !_showDetailsSheet
-                  ? // Collapsed Turn-by-Turn Bottom Bar
-                  GestureDetector(
-                      onTap: () => setState(() => _showDetailsSheet = true),
-                      child: Container(
-                        decoration: const BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-                          boxShadow: [BoxShadow(color: Colors.black12, blurRadius: 16)],
-                        ),
-                        child: SafeArea(
-                          top: false,
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Container(
-                                  width: 36,
-                                  height: 4,
-                                  margin: const EdgeInsets.only(bottom: 8),
-                                  decoration: BoxDecoration(
-                                    color: Colors.black26,
-                                    borderRadius: BorderRadius.circular(2),
-                                  ),
-                                ),
-                                Row(
-                                  children: [
-                                    GestureDetector(
-                                      onTap: () => Navigator.pop(context),
-                                      child: Container(
-                                        width: 44,
-                                        height: 44,
-                                        decoration: BoxDecoration(
-                                          shape: BoxShape.circle,
-                                          color: Colors.grey.shade100,
-                                        ),
-                                        child: const Icon(Icons.close, color: Colors.black87, size: 22),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 14),
-                                    Expanded(
-                                      child: Column(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Text(
-                                            etaDurationStr,
-                                            style: const TextStyle(
-                                              fontSize: 22,
-                                              fontWeight: FontWeight.w900,
-                                              color: Colors.black87,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 2),
-                                          Text(
-                                            subtitleNavStr,
-                                            style: const TextStyle(
-                                              fontSize: 13,
-                                              fontWeight: FontWeight.w600,
-                                              color: Colors.black54,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    GestureDetector(
-                                      onTap: () => setState(() => _showDetailsSheet = true),
-                                      child: Container(
-                                        width: 44,
-                                        height: 44,
-                                        decoration: BoxDecoration(
-                                          shape: BoxShape.circle,
-                                          color: Colors.grey.shade100,
-                                        ),
-                                        child: const Icon(
-                                          Icons.auto_awesome,
-                                          color: Color(0xFF1A73E8),
-                                          size: 22,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
+              child: Container(
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+                  boxShadow: [BoxShadow(color: Colors.black12, blurRadius: 20)],
+                ),
+                child: SafeArea(
+                  top: false,
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        // Handle
+                        Container(
+                          width: 40,
+                          height: 4,
+                          margin: const EdgeInsets.only(bottom: 16),
+                          decoration: BoxDecoration(
+                            color: AppColors.border,
+                            borderRadius: BorderRadius.circular(2),
                           ),
                         ),
-                      ),
-                    )
-                  : // Full Ride / Driver Info Sheet
-                  Container(
-                      decoration: const BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-                        boxShadow: [BoxShadow(color: Colors.black12, blurRadius: 20)],
-                      ),
-                      child: SafeArea(
-                        top: false,
-                        child: Padding(
-                          padding: const EdgeInsets.all(20),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              // Handle / Close toggle
-                              GestureDetector(
-                                onTap: inTrip ? () => setState(() => _showDetailsSheet = false) : null,
-                                child: Container(
-                                  width: 40,
-                                  height: 4,
-                                  margin: const EdgeInsets.only(bottom: 16),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.border,
-                                    borderRadius: BorderRadius.circular(2),
-                                  ),
-                                ),
-                              ),
 
-                              // Status
-                              Row(
-                                children: [
-                                  StatusBadge(status: b.status, large: true),
-                                  if (inTrip) ...[
-                                    const Spacer(),
-                                    IconButton(
-                                      icon: const Icon(Icons.keyboard_arrow_down, size: 28),
-                                      tooltip: 'Collapse to Navigation',
-                                      onPressed: () => setState(() => _showDetailsSheet = false),
-                                    ),
-                                  ],
-                                ],
-                              ),
+                        // Status
+                        Row(
+                          children: [
+                            StatusBadge(status: b.status, large: true),
+                          ],
+                        ),
 
-                              if (approaching || inTrip) ...[
+                        if (approaching || inTrip) ...[
                                 const SizedBox(height: 12),
                                 Container(
                                   width: double.infinity,

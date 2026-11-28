@@ -1,9 +1,11 @@
 import {
-  CanActivate, createParamDecorator, ExecutionContext, ForbiddenException, Injectable, SetMetadata, UnauthorizedException,
+  CanActivate, createParamDecorator, ExecutionContext, ForbiddenException, Inject, Injectable, SetMetadata, UnauthorizedException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
-import { Role } from '../database/entities';
+import { DataSource } from 'typeorm';
+import { DATA_SOURCE } from './auth.service';
+import { Role, User } from '../database/entities';
 
 export interface AuthUser {
   id: string;
@@ -27,7 +29,11 @@ export const STAFF_ROLES = [Role.Admin, Role.OpsManager, Role.Support];
  */
 @Injectable()
 export class AuthGuard implements CanActivate {
-  constructor(private jwt: JwtService, private reflector: Reflector) {}
+  constructor(
+    private jwt: JwtService,
+    private reflector: Reflector,
+    @Inject(DATA_SOURCE) private ds: DataSource,
+  ) {}
 
   async canActivate(ctx: ExecutionContext): Promise<boolean> {
     const targets = [ctx.getHandler(), ctx.getClass()];
@@ -41,7 +47,17 @@ export class AuthGuard implements CanActivate {
       try {
         const payload: any = await this.jwt.verifyAsync(token);
         if (payload.typ === 'access') {
-          req.user = { id: payload.sub, role: payload.role, phone: payload.phone } as AuthUser;
+          let resolvedUserId = payload.sub;
+          if (payload.phone) {
+            // In dev / memory DB mode across restarts, ensure userId matches the active DB record for this phone
+            const existingUser = await this.ds.getRepository(User).findOne({
+              where: [{ id: resolvedUserId }, { phone: payload.phone }],
+            });
+            if (existingUser) {
+              resolvedUserId = existingUser.id;
+            }
+          }
+          req.user = { id: resolvedUserId, role: payload.role, phone: payload.phone } as AuthUser;
         }
       } catch {
         if (!isPublic) {

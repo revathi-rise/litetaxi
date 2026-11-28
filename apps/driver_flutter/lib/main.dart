@@ -15,7 +15,9 @@ void main() async {
   if (api.isAuthenticated) {
     try {
       final res = await api.getDriverProfile();
-      if (res['hasProfile'] == true) {
+      if (res['hasProfile'] == true &&
+          res['profile'] != null &&
+          (res['profile']['name'] ?? '').toString().trim().isNotEmpty) {
         final profile = res['profile'] as Map<String, dynamic>;
         if (profile['approval'] == 'approved') {
           initialScreen = const DriverDashboardScreen();

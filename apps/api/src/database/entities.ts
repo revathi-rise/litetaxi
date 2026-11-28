@@ -166,6 +166,9 @@ export class DriverProfile {
   @Column({ type: 'varchar', length: 20, default: DriverApproval.Pending }) approval: DriverApproval;
   @Column({ type: 'varchar', length: 30, default: DriverPlan.Commission15 }) pricingPlan: string;
   @Column({ type: 'timestamptz', nullable: true }) subscriptionExpiresAt: Date | null;
+  @Column({ type: 'timestamptz', nullable: true }) passActivatedAt: Date | null;
+  @Column({ type: 'timestamptz', nullable: true }) passFirstTripAt: Date | null;
+  @Column({ type: 'int', default: 0 }) passTripsCount: number;
   @Column({ type: 'timestamptz', nullable: true }) lastCommissionSettledAt: Date | null;
   @Column({ type: 'numeric', precision: 12, scale: 2, default: 0, transformer: decimalTransformer }) walletBalance: string;
   @Index() @Column({ default: false }) isOnline: boolean;

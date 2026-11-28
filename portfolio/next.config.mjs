@@ -6,6 +6,16 @@ const nextConfig = {
       { protocol: 'https', hostname: '**' },
     ],
   },
+  async redirects() {
+    return [
+      {
+        source: '/:path*',
+        has: [{ type: 'host', value: 'www.revathi.tech' }],
+        destination: 'https://revathi.tech/:path*',
+        permanent: true,
+      },
+    ];
+  },
 };
 
 export default nextConfig;

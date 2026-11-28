@@ -268,10 +268,12 @@ export class BookingsService implements OnModuleInit, OnModuleDestroy {
 
   /** Online, approved, idle, matching-category drivers within radius, nearest first. */
   async eligibleDrivers(booking: Booking): Promise<{ driverProfileId: string; distanceKm: number }[]> {
-    const drivers = await this.ds.getRepository(DriverProfile).find({ where: { isOnline: true, onActiveTrip: false, approval: DriverApproval.Approved } });
+    const drivers = await this.ds.getRepository(DriverProfile).find({
+      where: { isOnline: true, onActiveTrip: false, approval: DriverApproval.Approved, isSimulated: false }
+    });
     if (!drivers.length) return [];
 
-    // Filter out drivers with overdue 10-day commission
+  // Filter out drivers with overdue 10-day commission or inactive daily pass
     const unblockedDrivers: DriverProfile[] = [];
     for (const d of drivers) {
       if (d.pricingPlan === 'commission_15' || d.pricingPlan === 'flat_fee_15') {
@@ -280,6 +282,9 @@ export class BookingsService implements OnModuleInit, OnModuleDestroy {
         });
         const cycle = this.getDriverCommissionCycle(d, completed);
         if (cycle.isBlocked) continue; // Blocked: excluded from ride dispatch
+      }
+      if (d.pricingPlan === 'daily_sub_29') {
+        if (!this.isDailyPassActive(d)) continue; // Daily pass not paid / expired: excluded
       }
       unblockedDrivers.push(d);
     }
@@ -296,28 +301,8 @@ export class BookingsService implements OnModuleInit, OnModuleDestroy {
     let list = locs
       .filter((l) => okIds.has(l.driverProfileId))
       .map((l) => ({ driverProfileId: l.driverProfileId, distanceKm: haversineKm(booking.pickup, l) }))
-      .filter((x) => x.distanceKm <= radius || !(driverMap.get(x.driverProfileId)?.isSimulated ?? true))
-      .sort((a, b) => {
-        const aSim = driverMap.get(a.driverProfileId)?.isSimulated ?? false;
-        const bSim = driverMap.get(b.driverProfileId)?.isSimulated ?? false;
-        if (aSim !== bSim) return aSim ? 1 : -1; // Real non-simulated drivers prioritized first
-        return a.distanceKm - b.distanceKm;
-      });
+      .sort((a, b) => a.distanceKm - b.distanceKm);
 
-    // If no driver within radius for demo locations across India, relocate an idle simulated driver
-    if (!list.length && okIds.size > 0) {
-      const cityDrivers = drivers.filter((d) => d.cityId === booking.cityId);
-      const pool = cityDrivers.length ? cityDrivers : drivers;
-      const simDriver = pool.find((d) => d.isSimulated && okIds.has(d.id)) || pool.find((d) => okIds.has(d.id));
-      if (simDriver) {
-        const sgn = () => (Math.random() < 0.5 ? -1 : 1);
-        const offsetLat = sgn() * (0.007 + Math.random() * 0.006);
-        const offsetLng = sgn() * (0.007 + Math.random() * 0.006);
-        const nearLoc = { lat: booking.pickup.lat + offsetLat, lng: booking.pickup.lng + offsetLng };
-        await this.ds.getRepository(DriverLocation).update({ driverProfileId: simDriver.id }, nearLoc);
-        list = [{ driverProfileId: simDriver.id, distanceKm: haversineKm(booking.pickup, nearLoc) }];
-      }
-    }
     return list;
   }
 
@@ -339,12 +324,50 @@ export class BookingsService implements OnModuleInit, OnModuleDestroy {
   /* ------------------------------ driver actions ------------------------------ */
 
   async driverProfileFor(userId: string): Promise<DriverProfile> {
-    const p = await this.ds.getRepository(DriverProfile).findOne({ where: { userId } });
+    let p = await this.ds.getRepository(DriverProfile).findOne({ where: { userId } });
+    if (!p) {
+      const u = await this.ds.getRepository(User).findOne({ where: { id: userId } });
+      if (u) {
+        p = await this.ds.getRepository(DriverProfile).findOne({ where: { phone: u.phone } });
+        if (p) {
+          await this.ds.getRepository(DriverProfile).update(p.id, { userId: u.id });
+          p.userId = u.id;
+        }
+      }
+    }
     if (!p) throw new ForbiddenException({ code: 'NOT_A_DRIVER', message: 'No driver profile' });
     return p;
   }
   private assertApproved(p: DriverProfile) {
     if (p.approval !== DriverApproval.Approved) throw err(403, 'DRIVER_NOT_APPROVED', 'Driver account is not approved');
+  }
+
+  isDailyPassActive(dp: DriverProfile): boolean {
+    if (dp.pricingPlan !== 'daily_sub_29') return false;
+
+    // Check if pass was activated
+    if (!dp.passActivatedAt) {
+      // Legacy fallback
+      if (dp.subscriptionExpiresAt && new Date(dp.subscriptionExpiresAt).getTime() > Date.now()) {
+        return true;
+      }
+      return false;
+    }
+
+    // Pass is activated!
+    // Case 1: Driver has NOT completed any trips on this pass yet (passFirstTripAt is null).
+    // The pass is ACTIVE and automatically rolls over / extends to subsequent days until first ride is taken!
+    if (!dp.passFirstTripAt) {
+      return true;
+    }
+
+    // Case 2: Driver has completed at least 1 trip on this pass.
+    // The pass expires at the end of that day (subscriptionExpiresAt).
+    if (dp.subscriptionExpiresAt) {
+      return new Date(dp.subscriptionExpiresAt).getTime() >= Date.now();
+    }
+
+    return false;
   }
 
   async setAvailability(profileId: string, online: boolean) {
@@ -359,13 +382,35 @@ export class BookingsService implements OnModuleInit, OnModuleDestroy {
         throw err(402, 'WALLET_OVERDRAFT', `Wallet balance is -₹${Math.abs(balance).toFixed(2)}. Please recharge your wallet (minimum overdraft limit is -₹200) to go online.`);
       }
 
-      // 10-day commission settlement check for commission_15 and flat_fee_15
+      // Point 1: Daily Unlimited Pass check before enabling trips
+      if (p.pricingPlan === 'daily_sub_29') {
+        const passActive = this.isDailyPassActive(p);
+        if (!passActive) {
+          const pending = await this.ds.getRepository(UpiPaymentRequest).findOne({
+            where: { driverProfileId: p.id, status: 'pending_approval' },
+            order: { createdAt: 'DESC' },
+          });
+          if (pending) {
+            throw err(402, 'PAYMENT_PENDING_APPROVAL', `Payment of ₹${pending.amount} (UTR: ${pending.utrNumber}) has been submitted and is waiting for admin approval. Trips will be enabled automatically once verified.`);
+          }
+          throw err(402, 'PASS_REQUIRED', 'Daily Unlimited Pass required to go online. Please pay ₹29 via UPI QR or Wallet to activate today\'s 0% commission pass.');
+        }
+      }
+
+      // Point 1: 10-day commission settlement check for commission_15 and flat_fee_15
       if (p.pricingPlan === 'commission_15' || p.pricingPlan === 'flat_fee_15') {
         const completed = await this.ds.getRepository(Booking).find({
           where: { driverProfileId: p.id, status: BookingStatus.Completed },
         });
         const cycle = this.getDriverCommissionCycle(p, completed);
         if (cycle.isBlocked) {
+          const pending = await this.ds.getRepository(UpiPaymentRequest).findOne({
+            where: { driverProfileId: p.id, status: 'pending_approval' },
+            order: { createdAt: 'DESC' },
+          });
+          if (pending) {
+            throw err(402, 'PAYMENT_PENDING_APPROVAL', `Commission payment of ₹${pending.amount} (UTR: ${pending.utrNumber}) has been submitted and is waiting for admin approval. Trips will be enabled automatically once verified.`);
+          }
           throw err(402, 'COMMISSION_OVERDUE', `10-Day platform commission of ₹${cycle.cycleCommissionOwed.toFixed(2)} is overdue. Please scan the admin UPI QR code and submit your 12-digit UTR to unblock your account.`);
         }
       }
@@ -515,6 +560,34 @@ export class BookingsService implements OnModuleInit, OnModuleDestroy {
       });
       await m.getRepository(DriverProfile).update(profileId, { onActiveTrip: false });
       await m.getRepository(TripLocationSample).delete({ bookingId }); // stop retaining precise samples once billed (see retention policy)
+
+      // Point 2: Unlimited pass first ride check
+      // "once they get ride then it will be expired on that day"
+      const dpForPass = await m.getRepository(DriverProfile).findOne({ where: { id: profileId } });
+      if (dpForPass && dpForPass.pricingPlan === 'daily_sub_29' && dpForPass.passActivatedAt) {
+        if (!dpForPass.passFirstTripAt) {
+          const now = new Date();
+          // Lock expiration to end of today in IST (23:59:59.999 IST)
+          const istOffsetMs = (5 * 60 + 30) * 60 * 1000;
+          const istTime = new Date(now.getTime() + istOffsetMs);
+          const endOfTodayIst = new Date(Date.UTC(
+            istTime.getUTCFullYear(),
+            istTime.getUTCMonth(),
+            istTime.getUTCDate(),
+            23, 59, 59, 999
+          ).valueOf() - istOffsetMs);
+
+          await m.getRepository(DriverProfile).update(profileId, {
+            passFirstTripAt: now,
+            passTripsCount: (dpForPass.passTripsCount || 0) + 1,
+            subscriptionExpiresAt: endOfTodayIst,
+          });
+        } else {
+          await m.getRepository(DriverProfile).update(profileId, {
+            passTripsCount: (dpForPass.passTripsCount || 0) + 1,
+          });
+        }
+      }
     });
     return this.getOrFail(bookingId);
   }
@@ -529,7 +602,7 @@ export class BookingsService implements OnModuleInit, OnModuleDestroy {
     const dp = await this.ds.getRepository(DriverProfile).findOne({ where: { id: profileId } });
     if (dp) {
       const fare = Number(b.finalTotal || b.estimatedTotal || 0);
-      const isSubActive = !!(dp.subscriptionExpiresAt && new Date(dp.subscriptionExpiresAt) > new Date());
+      const isSubActive = this.isDailyPassActive(dp);
       let fee = 0;
       if (dp.pricingPlan === 'daily_sub_29' && isSubActive) {
         fee = 0; // 0% commission active pass
@@ -689,8 +762,18 @@ export class BookingsService implements OnModuleInit, OnModuleDestroy {
   /* ---------------------- driver registration & self ---------------------- */
 
   async getDriverSelf(userId: string) {
-    const dp = await this.ds.getRepository(DriverProfile).findOne({ where: { userId } });
-    if (!dp) return { hasProfile: false };
+    let dp = await this.ds.getRepository(DriverProfile).findOne({ where: { userId } });
+    if (!dp) {
+      const u = await this.ds.getRepository(User).findOne({ where: { id: userId } });
+      if (u) {
+        dp = await this.ds.getRepository(DriverProfile).findOne({ where: { phone: u.phone } });
+        if (dp) {
+          await this.ds.getRepository(DriverProfile).update(dp.id, { userId });
+          dp.userId = userId;
+        }
+      }
+    }
+    if (!dp || !dp.name || dp.name.trim() === '') return { hasProfile: false };
     const user = await this.ds.getRepository(User).findOne({ where: { id: userId } });
     const veh = await this.ds.getRepository(Vehicle).findOne({ where: { driverProfileId: dp.id } });
     const cat = veh ? await this.ds.getRepository(VehicleCategory).findOne({ where: { id: veh.categoryId } }) : null;
@@ -725,7 +808,8 @@ export class BookingsService implements OnModuleInit, OnModuleDestroy {
     today.setHours(0, 0, 0, 0);
 
     const plan = dp.pricingPlan || 'commission_15';
-    const isSubActive = !!(dp.subscriptionExpiresAt && new Date(dp.subscriptionExpiresAt) > new Date());
+    const isSubActive = this.isDailyPassActive(dp);
+    const isRolledOver = !!(dp.pricingPlan === 'daily_sub_29' && isSubActive && !dp.passFirstTripAt);
 
     const calculateFee = (fare: number) => {
       if (plan === 'daily_sub_29' && isSubActive) return 0; // 0% commission unlimited pass
@@ -772,10 +856,29 @@ export class BookingsService implements OnModuleInit, OnModuleDestroy {
 
     const cycle = this.getDriverCommissionCycle(dp, completed);
 
+    const pendingPayment = await this.ds.getRepository(UpiPaymentRequest).findOne({
+      where: { driverProfileId, status: 'pending_approval' },
+      order: { createdAt: 'DESC' },
+    });
+
     return {
       pricingPlan: plan,
       isSubscriptionActive: isSubActive,
       subscriptionExpiresAt: dp.subscriptionExpiresAt,
+      passActivatedAt: dp.passActivatedAt,
+      passFirstTripAt: dp.passFirstTripAt,
+      passTripsCount: dp.passTripsCount || 0,
+      passRolledOver: isRolledOver,
+      pendingPayment: pendingPayment
+        ? {
+            id: pendingPayment.id,
+            utrNumber: pendingPayment.utrNumber,
+            amount: Number(pendingPayment.amount),
+            purpose: pendingPayment.purpose,
+            createdAt: pendingPayment.createdAt,
+            status: pendingPayment.status,
+          }
+        : null,
       commissionCycle: cycle,
       walletBalance: Number(walletBalance.toFixed(2)),
       todayEarnings: Number(todayDriverNet.toFixed(2)),
@@ -809,29 +912,53 @@ export class BookingsService implements OnModuleInit, OnModuleDestroy {
     }
 
     const now = new Date();
-    const currentExpiry = dp.subscriptionExpiresAt && new Date(dp.subscriptionExpiresAt) > now
-      ? new Date(dp.subscriptionExpiresAt)
-      : now;
-    const newExpiry = new Date(currentExpiry.getTime() + days * 24 * 3600 * 1000);
-
     const newBalance = (currentBalance - cost).toFixed(2);
-    await this.ds.getRepository(DriverProfile).update(dp.id, {
-      pricingPlan: 'daily_sub_29',
-      subscriptionExpiresAt: newExpiry,
-      walletBalance: newBalance,
-    });
 
-    return {
-      success: true,
-      pricingPlan: 'daily_sub_29',
-      subscriptionExpiresAt: newExpiry.toISOString(),
-      walletBalance: Number(newBalance),
-      message: `0% Commission Unlimited Pass activated for ${days} day(s)!`,
-    };
+    if (tier === 'daily_29') {
+      await this.ds.getRepository(DriverProfile).update(dp.id, {
+        pricingPlan: 'daily_sub_29',
+        passActivatedAt: now,
+        passFirstTripAt: null, // Reset for new pass: 0 rides = rollover!
+        passTripsCount: 0,
+        subscriptionExpiresAt: null, // Locks upon first completed trip!
+        walletBalance: newBalance,
+      });
+
+      return {
+        success: true,
+        pricingPlan: 'daily_sub_29',
+        subscriptionExpiresAt: null,
+        passRolledOver: true,
+        walletBalance: Number(newBalance),
+        message: 'Daily Unlimited Pass activated (₹29)! 0% commission on rides. Automatically rolls over if 0 rides are completed today.',
+      };
+    } else {
+      const newExpiry = new Date(now.getTime() + 30 * 24 * 3600 * 1000);
+      await this.ds.getRepository(DriverProfile).update(dp.id, {
+        pricingPlan: 'daily_sub_29',
+        passActivatedAt: now,
+        passFirstTripAt: now,
+        passTripsCount: 0,
+        subscriptionExpiresAt: newExpiry,
+        walletBalance: newBalance,
+      });
+
+      return {
+        success: true,
+        pricingPlan: 'daily_sub_29',
+        subscriptionExpiresAt: newExpiry.toISOString(),
+        passRolledOver: false,
+        walletBalance: Number(newBalance),
+        message: '30-Day Monthly Unlimited Pass activated! 0% commission on all rides for 30 days.',
+      };
+    }
   }
 
   async registerDriver(userId: string, dto: RegisterDriverDto) {
     let user = await this.ds.getRepository(User).findOne({ where: { id: userId } });
+    if (!user && dto.phone) {
+      user = await this.ds.getRepository(User).findOne({ where: { phone: dto.phone } });
+    }
     if (!user) {
       user = await this.ds.getRepository(User).save({
         id: userId,
@@ -839,7 +966,18 @@ export class BookingsService implements OnModuleInit, OnModuleDestroy {
         role: Role.Driver,
       });
     }
+    userId = user.id;
+
     let dp = await this.ds.getRepository(DriverProfile).findOne({ where: { userId } });
+    if (!dp && (dto.phone || user.phone)) {
+      dp = await this.ds.getRepository(DriverProfile).findOne({
+        where: [{ phone: dto.phone || user.phone }, { phone: user.phone }],
+      });
+      if (dp) {
+        await this.ds.getRepository(DriverProfile).update(dp.id, { userId });
+        dp.userId = userId;
+      }
+    }
     const repo = this.ds.getRepository(DriverProfile);
 
     // Resolve category by ID or by code (e.g. 'auto', 'mini', 'sedan')
@@ -864,6 +1002,9 @@ export class BookingsService implements OnModuleInit, OnModuleDestroy {
         approval: DriverApproval.Pending, // Initial registration is NOT approved!
         pricingPlan: dto.pricingPlan ?? 'commission_15',
         subscriptionExpiresAt: null,
+        passActivatedAt: null,
+        passFirstTripAt: null,
+        passTripsCount: 0,
         walletBalance: '0.00',
         rejectionReason: null,
         isOnline: false,
@@ -873,6 +1014,7 @@ export class BookingsService implements OnModuleInit, OnModuleDestroy {
       });
     } else {
       await repo.update(dp.id, {
+        userId,
         name: dto.name,
         email: dto.email ?? dp.email,
         phone: dto.phone ?? dp.phone ?? user.phone,
@@ -889,12 +1031,18 @@ export class BookingsService implements OnModuleInit, OnModuleDestroy {
 
     // Upsert vehicle
     const vRepo = this.ds.getRepository(Vehicle);
-    let veh = await vRepo.findOne({ where: { driverProfileId: dp.id } });
+    const regNum = dto.registrationNumber.toUpperCase();
+    let veh = await vRepo.findOne({
+      where: [
+        { driverProfileId: dp.id },
+        { registrationNumber: regNum },
+      ],
+    });
     if (!veh) {
       veh = await vRepo.save({
         driverProfileId: dp.id,
         categoryId: category.id,
-        registrationNumber: dto.registrationNumber.toUpperCase(),
+        registrationNumber: regNum,
         model: dto.model,
         color: dto.color ?? 'White',
         vehicleFrontImageUrl: dto.vehicleFrontImageUrl ?? null,
@@ -905,8 +1053,9 @@ export class BookingsService implements OnModuleInit, OnModuleDestroy {
       });
     } else {
       await vRepo.update(veh.id, {
+        driverProfileId: dp.id,
         categoryId: category.id,
-        registrationNumber: dto.registrationNumber.toUpperCase(),
+        registrationNumber: regNum,
         model: dto.model,
         color: dto.color ?? veh.color,
         vehicleFrontImageUrl: dto.vehicleFrontImageUrl ?? veh.vehicleFrontImageUrl,
@@ -1115,13 +1264,12 @@ export class BookingsService implements OnModuleInit, OnModuleDestroy {
 
     const now = new Date();
     if (req.purpose === 'daily_sub_29') {
-      const currentExpiry = dp.subscriptionExpiresAt && new Date(dp.subscriptionExpiresAt) > now
-        ? new Date(dp.subscriptionExpiresAt)
-        : now;
-      const newExpiry = new Date(currentExpiry.getTime() + 24 * 3600 * 1000);
       await dpRepo.update(dp.id, {
         pricingPlan: 'daily_sub_29',
-        subscriptionExpiresAt: newExpiry,
+        passActivatedAt: now,
+        passFirstTripAt: null, // Reset for new pass: 0 rides = automatic rollover to next days!
+        passTripsCount: 0,
+        subscriptionExpiresAt: null, // Locks expiration upon completion of first trip!
       });
     } else if (req.purpose === 'monthly_699') {
       const currentExpiry = dp.subscriptionExpiresAt && new Date(dp.subscriptionExpiresAt) > now
@@ -1130,6 +1278,8 @@ export class BookingsService implements OnModuleInit, OnModuleDestroy {
       const newExpiry = new Date(currentExpiry.getTime() + 30 * 24 * 3600 * 1000);
       await dpRepo.update(dp.id, {
         pricingPlan: 'daily_sub_29',
+        passActivatedAt: now,
+        passFirstTripAt: now,
         subscriptionExpiresAt: newExpiry,
       });
     } else if (req.purpose === 'commission_settlement') {

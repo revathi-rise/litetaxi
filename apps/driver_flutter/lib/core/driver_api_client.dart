@@ -10,7 +10,16 @@ class DriverApiClient {
 
   // Override at build time: flutter build web --dart-define=API_URL=https://api.example.com
   static const String _apiUrlOverride = String.fromEnvironment('API_URL');
-  String _baseUrl = _apiUrlOverride.isNotEmpty ? '$_apiUrlOverride/api/v1' : 'https://api.litetaxi.online/api/v1';
+  String _baseUrl = () {
+    if (_apiUrlOverride.isNotEmpty) return '$_apiUrlOverride/api/v1';
+    if (kIsWeb) {
+      final host = Uri.base.host;
+      if (host.isEmpty || host == 'localhost' || host == '127.0.0.1') {
+        return 'http://localhost:3001/api/v1';
+      }
+    }
+    return 'http://localhost:3001/api/v1';
+  }();
   String? _accessToken;
   String? _refreshToken;
   Map<String, dynamic>? _driverUser;
@@ -23,6 +32,10 @@ class DriverApiClient {
 
   void setBaseUrl(String url) {
     _baseUrl = url.replaceAll(RegExp(r'/+$'), '');
+    if (!_baseUrl.endsWith('/api/v1') && !_baseUrl.endsWith('/api')) {
+      _baseUrl = '$_baseUrl/api/v1';
+    }
+    SharedPreferences.getInstance().then((p) => p.setString('driver_base_url', _baseUrl)).catchError((_) {});
   }
 
   Future<void> init() async {
@@ -38,7 +51,21 @@ class DriverApiClient {
       }
       final savedBase = prefs.getString('driver_base_url');
       if (savedBase != null && savedBase.isNotEmpty) {
-        _baseUrl = savedBase;
+        // If on localhost, ignore old cached litetaxi.online remote URL
+        if (kIsWeb && (Uri.base.host == 'localhost' || Uri.base.host == '127.0.0.1' || Uri.base.host.isEmpty)) {
+          if (savedBase.contains('litetaxi.online')) {
+            _baseUrl = 'http://localhost:3001/api/v1';
+            await prefs.setString('driver_base_url', _baseUrl);
+          } else {
+            _baseUrl = savedBase;
+          }
+        } else {
+          _baseUrl = savedBase;
+        }
+      } else {
+        if (kIsWeb && (Uri.base.host == 'localhost' || Uri.base.host == '127.0.0.1' || Uri.base.host.isEmpty)) {
+          _baseUrl = 'http://localhost:3001/api/v1';
+        }
       }
     } catch (_) {}
   }

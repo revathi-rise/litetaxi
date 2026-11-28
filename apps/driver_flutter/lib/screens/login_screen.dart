@@ -79,7 +79,9 @@ class _DriverLoginScreenState extends State<DriverLoginScreen> {
       final profileRes = await _api.getDriverProfile();
       if (!mounted) return;
 
-      if (profileRes['hasProfile'] == true) {
+      if (profileRes['hasProfile'] == true &&
+          profileRes['profile'] != null &&
+          (profileRes['profile']['name'] ?? '').toString().trim().isNotEmpty) {
         final profile = profileRes['profile'] as Map<String, dynamic>;
         final approval = profile['approval'] ?? 'pending';
 

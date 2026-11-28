@@ -37,7 +37,7 @@ export class AppModule {
       module: AppModule,
       imports: [
         JwtModule.register({ global: true, secret: jwtSecret ?? 'dev-only-insecure-secret-change-me-0000000000' }),
-        ThrottlerModule.forRoot([{ ttl: 60_000, limit: Number(env.THROTTLE_LIMIT ?? 120) }]),
+        ThrottlerModule.forRoot([{ ttl: 60_000, limit: Number(env.THROTTLE_LIMIT ?? (prod ? 120 : 10000)) }]),
       ],
       controllers: [
         AuthController, LocationsController, FaresController, AdminController, HealthController,
@@ -83,9 +83,9 @@ export class AppModule {
         },
         {
           provide: SIM_CONFIG,
-          // Simulated drivers are DEV ONLY and never enabled in production.
+          // Simulated drivers are disabled so real drivers accept rides manually.
           useValue: {
-            enabled: !prod && (env.SIM_DRIVERS ?? 'true') === 'true', acceptDelayMs: Number(env.SIM_ACCEPT_DELAY_MS ?? 2000),
+            enabled: false, acceptDelayMs: Number(env.SIM_ACCEPT_DELAY_MS ?? 2000),
             stepMs: Number(env.SIM_STEP_MS ?? 1000), steps: Number(env.SIM_STEPS ?? 30), rejectEvery: Number(env.SIM_REJECT_EVERY ?? 0),
           },
         },

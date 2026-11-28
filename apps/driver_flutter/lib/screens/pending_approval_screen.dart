@@ -5,6 +5,7 @@ import '../core/driver_api_client.dart';
 import '../core/theme.dart';
 import 'dashboard_screen.dart';
 import 'login_screen.dart';
+import 'registration_screen.dart';
 
 class DriverPendingApprovalScreen extends StatefulWidget {
   final Map<String, dynamic>? initialProfile;
@@ -24,6 +25,22 @@ class _DriverPendingApprovalScreenState extends State<DriverPendingApprovalScree
   void initState() {
     super.initState();
     _profile = widget.initialProfile;
+
+    // If profile is empty / has no name, forward immediately to the registration form
+    if ((_profile?['name'] ?? '').toString().trim().isEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(
+            builder: (_) => DriverRegistrationScreen(
+              initialPhone: _profile?['phone'] ?? _api.driverUser?['phone'],
+            ),
+          ),
+        );
+      });
+      return;
+    }
+
     // Auto-check approval every 4 seconds so when admin approves on the portal, it immediately unlocks!
     _checkTimer = Timer.periodic(const Duration(seconds: 4), (_) => _checkStatus(silent: true));
   }
@@ -187,6 +204,32 @@ class _DriverPendingApprovalScreenState extends State<DriverPendingApprovalScree
                 style: ElevatedButton.styleFrom(
                   backgroundColor: DriverColors.primary,
                   padding: const EdgeInsets.symmetric(vertical: 16),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+              ),
+
+              const SizedBox(height: 12),
+
+              // Edit / Submit Details Button
+              OutlinedButton.icon(
+                onPressed: () {
+                  _checkTimer?.cancel();
+                  Navigator.of(context).pushReplacement(
+                    MaterialPageRoute(
+                      builder: (_) => DriverRegistrationScreen(
+                        initialPhone: _profile?['phone'] ?? _api.driverUser?['phone'],
+                      ),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.edit_document, size: 20, color: DriverColors.primary),
+                label: const Text(
+                  'EDIT / SUBMIT REGISTRATION DETAILS',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: DriverColors.primary),
+                ),
+                style: OutlinedButton.styleFrom(
+                  side: const BorderSide(color: DriverColors.primary, width: 1.5),
+                  padding: const EdgeInsets.symmetric(vertical: 15),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
               ),
