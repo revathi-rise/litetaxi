@@ -9,6 +9,7 @@ interface ProjectModalData {
   tech: string;
   badge: string;
   overview: string;
+  features?: string[];
   architecture: string[];
   highlights: string[];
   techStack: string[];
@@ -61,38 +62,41 @@ export default function Projects() {
     },
     {
       id: 'quiklr',
-      title: 'LiteTaxi · Cab Booking System',
+      title: 'LiteTaxi · Cab Booking Ecosystem',
       category: 'booking',
-      badge: 'Mobility & Booking',
-      tech: 'NodeJs, NextJs, Pgsql, Google Map, Razorpay',
-      emoji: '🛵',
+      badge: 'Mobility & Fleet Dispatch',
+      tech: 'Flutter, NestJS, Next.js 14, PostgreSQL, Google Maps',
+      emoji: '🚖',
+      previewImage: '/litetaxi-preview.jpg',
       gradient: 'from-[#222] to-[#181818]',
       liveUrl: 'https://litetaxi.online/',
-      summary: 'Developed real-time taxi booking APIs, complete driver onboarding and document verification workflows, estimated distance-based fare calculators, Razorpay payments, and dynamic administrative pricing controls.',
+      summary: 'Architected end-to-end urban ride-hailing monorepo featuring cross-platform Flutter rider & driver apps, NestJS concurrency-safe dispatch engine, Next.js 14 admin backoffice, and 0% commission subscription pass with automated rollover protection.',
       features: [
-        'Interactive booking APIs with automated driver proximity matching and ride status updates.',
-        'Driver onboarding workflow with KYC document verification and vehicle registration.',
-        'Dynamic distance-based fare calculator with surge pricing rules and Razorpay settlement.',
+        'Cross-platform Flutter Customer & Driver apps with real-time Google Maps telemetry and 4-digit pickup OTP.',
+        'Concurrency-safe NestJS & PostgreSQL dispatch engine with atomic driver matching and 0% commission daily pass.',
+        'Next.js 14 operations backoffice for real-time driver KYC approval and UPI / UTR payment verification.',
       ],
-      techStack: ['NextJs', 'NodeJs', 'Pgsql', 'Razorpay', 'REST APIs'],
+      techStack: ['Flutter', 'NestJS', 'Next.js 14', 'PostgreSQL', 'TypeORM', 'Google Maps API', 'Razorpay & UPI'],
       details: {
-        title: 'LiteTaxi — Cab Booking Platform',
+        title: 'LiteTaxi — Multi-Platform Ride Hailing & Dispatch Ecosystem',
         category: 'Urban Mobility & Fleet Dispatch',
-        tech: 'NextJs, NodeJs, Pgsql, Google Map, Razorpa',
-        badge: 'Mobility & Booking',
+        tech: 'Flutter (Mobile/Web), NestJS 10, Next.js 14, PostgreSQL 16, TypeORM, Google Maps SDK',
+        badge: 'Enterprise Mobility Monorepo',
+        previewImage: '/litetaxi-preview.jpg',
         liveUrl: 'https://litetaxi.online/',
-        overview: 'A specialized cab booking platform built to provide instant, affordable transit through automated driver assignment, live fare calculation, and cashless checkouts.',
+        overview: 'A full-stack, enterprise ride-hailing ecosystem built to revolutionize mobility through zero-commission daily subscription passes, atomic ride allocation, and automated KYC verification.',
         architecture: [
-          'Dispatch Engine: Proximity calculation algorithm matching rider pickup coordinates with nearest online bike captains.',
-          'RESTful API Layer: High-performance endpoints consumed by mobile interfaces for trip lifecycle management.',
-          'Billing Engine: Automated fare matrix calculation based on base fare, per-kilometer rate, and waiting duration.',
+          'Frontend Mobile Tier: Cross-platform Flutter apps (Customer & Driver) compiled to Android, iOS, and Web with 60fps vector maps, GPS telemetry, and smooth polyline car tracking.',
+          'Backend Core Tier: NestJS v10 and TypeORM on PostgreSQL 16 with atomic transactions preventing double-booking race conditions and Decimal.js high-precision financial accounting.',
+          'Operations Tier: Next.js 14 App Router backoffice featuring instant UPI UTR manual payment verification, driver onboarding pipeline, and city-level tariff configuration.',
         ],
         highlights: [
-          'Streamlined driver onboarding process reducing verification time by 40%',
-          'Secure Razorpay payment integration with automated ride invoice generation',
-          'Granular admin dashboard for managing city geo-zones and surge pricing multipliers',
+          'Engineered 0% Commission Unlimited Daily Pass with automatic rollover protection until the first ride is taken',
+          'Anti-fraud manual UPI/UTR payment workflow with database-level uniqueness constraints and admin approval desk',
+          'High-precision fare calculator combining GPS route interpolation, duration, waiting time, and peak surge matrices',
+          'Monorepo structure enabling shared domain contracts and unified CI/CD Docker deployments across apps',
         ],
-        techStack: ['NextJs', 'NodeJs', 'Pgsql', 'Razorpay', 'REST APIs'],
+        techStack: ['Flutter 3.44+', 'Dart', 'NestJS 10', 'Next.js 14', 'PostgreSQL 16', 'TypeORM', 'Google Maps SDK', 'Decimal.js', 'Tailwind CSS', 'Razorpay API'],
       },
     },
     {
@@ -103,7 +107,6 @@ export default function Projects() {
       tech: 'PHP (CodeIgniter), MySQL, jQuery',
       emoji: '💼',
       gradient: 'from-[#222] to-[#181818]',
-      liveUrl: 'https://jobgatez.com',
       summary: 'Built complete recruitment ecosystem connecting job candidates, corporate employers, and college placement cells with multi-filter job search, candidate shortlisting, resume parsers, and admin verification.',
       features: [
         'Dedicated triple-role portals: Candidate portal, Employer dashboard, and College Placement Cell.',
@@ -116,7 +119,6 @@ export default function Projects() {
         category: 'Recruitment & Job Search Ecosystem',
         tech: 'PHP (CodeIgniter), MySQL, jQuery',
         badge: 'Recruitment Portal',
-        liveUrl: 'https://jobgatez.com',
         overview: 'A high-capacity employment portal connecting thousands of active job seekers, recruitment agencies, and academic placement cells to accelerate hiring and streamline campus recruitment drives.',
         architecture: [
           'Role-Based Architecture: Strict RBAC separating candidate applications, recruiter postings, and institutional placement drives.',
@@ -206,6 +208,7 @@ export default function Projects() {
       badge: 'Furniture & Decor E-Commerce',
       tech: 'PHP, MySQL, jQuery, Bootstrap, Cart & Tracking',
       emoji: '🛋️',
+      previewImage: '/nikmat-preview.jpg',
       gradient: 'from-[#222] to-[#181818]',
       liveUrl: 'https://nikmat.in',
       summary: 'Engineered responsive online furniture shopping portal featuring multi-category product catalog (sofas, tables, chairs, decor), dynamic cart & checkout, order tracking, and customer WhatsApp inquiry integration.',
@@ -220,6 +223,7 @@ export default function Projects() {
         category: 'Furniture E-Commerce & Retail Portal',
         tech: 'PHP, MySQL, jQuery, Bootstrap, Razorpay',
         badge: 'E-Commerce Platform',
+        previewImage: '/nikmat-preview.jpg',
         liveUrl: 'https://nikmat.in',
         overview: 'A full-featured digital shopping destination built for Nikmat Furniture to showcase handcrafted home and office furniture, manage retail orders, track deliveries, and provide direct customer support.',
         architecture: [
@@ -335,14 +339,14 @@ export default function Projects() {
                   {project.summary}
                 </p>
 
-                <ul className="space-y-1.5 mb-5">
+                {/* <ul className="space-y-1.5 mb-5">
                   {project.features.map((feat, fIdx) => (
                     <li key={fIdx} className="flex items-start gap-1.5 text-xs text-slate-300">
                       <span className="text-purple-400 font-bold">▹</span>
                       <span>{feat}</span>
                     </li>
                   ))}
-                </ul>
+                </ul> */}
 
                 {/* Footer bar */}
                 <div className="pt-4 border-t border-slate-800 flex items-center justify-between gap-2 mt-auto">
@@ -372,7 +376,7 @@ export default function Projects() {
                     )}
 
                     <button
-                      onClick={() => setSelectedProject(project.details)}
+                      onClick={() => setSelectedProject({ ...project.details, features: project.features })}
                       className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold text-purple-300 border border-purple-500/30 bg-purple-950/30 hover:bg-purple-600 hover:text-white transition-all whitespace-nowrap"
                     >
                       <span>Details</span>
@@ -436,6 +440,20 @@ export default function Projects() {
               <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Project Overview</h4>
               <p className="text-sm text-slate-300 leading-relaxed">{selectedProject.overview}</p>
             </div>
+
+            {selectedProject.features && selectedProject.features.length > 0 && (
+              <div className="mb-6">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Key Features & Functionality</h4>
+                <ul className="space-y-2">
+                  {selectedProject.features.map((feat, fIdx) => (
+                    <li key={fIdx} className="text-xs text-slate-300 flex items-start gap-2">
+                      <span className="text-purple-400 font-bold">▹</span>
+                      <span>{feat}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
 
             <div className="mb-6">
               <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Architectural Breakdown</h4>

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import {
   Car, Shield, Clock, MapPin, Zap, CheckCircle2, ChevronRight,
   Phone, Mail, ArrowRight, Award, CreditCard, Sparkles, Navigation,
-  Smartphone, IndianRupee, Layers
+  Smartphone, IndianRupee, Layers, Server, Layout, Database, Code2, Cpu
 } from 'lucide-react';
 
 export default function HomePage() {
@@ -30,6 +30,10 @@ export default function HomePage() {
             <a href="#driver-plans" className="hover:text-amber-400 transition flex items-center gap-1">
               <span>Driver Plans</span>
               <span className="px-1.5 py-0.5 text-[9px] font-bold rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">0% Comm</span>
+            </a>
+            <a href="#tech-stack" className="hover:text-purple-400 transition flex items-center gap-1">
+              <span>Tech Stack</span>
+              <span className="px-1.5 py-0.5 text-[9px] font-bold rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30">Architecture</span>
             </a>
             <Link href="/contact" className="hover:text-white transition">Contact & Support</Link>
           </nav>
@@ -301,6 +305,203 @@ export default function HomePage() {
                 <span className="block text-center text-xs font-bold text-white bg-purple-600 hover:bg-purple-700 py-2.5 rounded-xl transition cursor-pointer">
                   Activate in Driver App
                 </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── TECHNOLOGY STACK & ARCHITECTURE SECTION ── */}
+      <section id="tech-stack" className="py-20 border-b border-slate-800 bg-slate-950">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center max-w-3xl mx-auto mb-16">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-500/10 border border-purple-500/30 text-purple-400 text-xs font-bold uppercase tracking-wider mb-3">
+              <Cpu className="w-3.5 h-3.5" />
+              <span>Full-Stack Engineering</span>
+            </div>
+            <h2 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
+              Enterprise Mobility Architecture & Tech Stack
+            </h2>
+            <p className="text-sm sm:text-base text-slate-400 mt-3 leading-relaxed">
+              LiteSpark Taxi is engineered as a high-throughput, monorepo ecosystem with dedicated micro-layers: cross-platform mobile apps for riders and drivers, a concurrency-safe backend dispatch engine, and a real-time operations backoffice.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            {/* Column 1: Frontend Mobile & Web */}
+            <div className="bg-slate-900/70 border border-slate-800 hover:border-purple-500/50 rounded-2xl p-6 sm:p-8 flex flex-col justify-between transition shadow-xl shadow-purple-950/10">
+              <div>
+                <div className="w-12 h-12 rounded-xl bg-purple-500/10 border border-purple-500/30 flex items-center justify-center text-purple-400 mb-6">
+                  <Smartphone className="w-6 h-6" />
+                </div>
+                <div className="flex items-center justify-between mb-2">
+                  <h3 className="text-xl font-bold text-white">Frontend Apps</h3>
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30">Client Tier</span>
+                </div>
+                <p className="text-xs text-purple-300/80 font-mono mb-4">Customer App & Driver Partner App</p>
+                <p className="text-xs text-slate-400 leading-relaxed mb-6">
+                  Cross-platform native mobile applications running simultaneously on Android, iOS, and responsive Web with real-time vector maps and turn-by-turn route telemetry.
+                </p>
+
+                <div className="space-y-3 pt-4 border-t border-slate-800/80 text-xs">
+                  <div className="flex items-start gap-2.5">
+                    <CheckCircle2 className="w-4 h-4 text-purple-400 shrink-0 mt-0.5" />
+                    <div>
+                      <strong className="text-slate-200">Flutter 3.44+ & Dart 3.12:</strong>
+                      <span className="text-slate-400 block mt-0.5">High-performance 60fps compiled UI with tree-shaken assets across mobile & web.</span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-2.5">
+                    <CheckCircle2 className="w-4 h-4 text-purple-400 shrink-0 mt-0.5" />
+                    <div>
+                      <strong className="text-slate-200">Google Maps SDK & OSRM:</strong>
+                      <span className="text-slate-400 block mt-0.5">Interactive vector polyline decoding, smooth driver car heading rotation & animated map camera.</span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-2.5">
+                    <CheckCircle2 className="w-4 h-4 text-purple-400 shrink-0 mt-0.5" />
+                    <div>
+                      <strong className="text-slate-200">Geolocator & Provider:</strong>
+                      <span className="text-slate-400 block mt-0.5">High-frequency GPS coordinate sampling and reactive state management without UI lag.</span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-2.5">
+                    <CheckCircle2 className="w-4 h-4 text-purple-400 shrink-0 mt-0.5" />
+                    <div>
+                      <strong className="text-slate-200">OTP-Gated Verification:</strong>
+                      <span className="text-slate-400 block mt-0.5">Secure 4-digit rider start code preventing ride spoofing or incorrect passenger pickups.</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-8 pt-4 border-t border-slate-800/60 flex flex-wrap gap-1.5">
+                {['Flutter', 'Dart', 'Google Maps', 'Geolocator', 'Provider', 'Android', 'iOS', 'Web'].map((tag) => (
+                  <span key={tag} className="px-2 py-0.5 rounded bg-slate-800/80 text-[10px] font-semibold text-slate-300 border border-slate-700/60">
+                    {tag}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            {/* Column 2: Backend Core API */}
+            <div className="bg-slate-900/70 border border-slate-800 hover:border-amber-500/50 rounded-2xl p-6 sm:p-8 flex flex-col justify-between transition shadow-xl shadow-amber-950/10">
+              <div>
+                <div className="w-12 h-12 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 mb-6">
+                  <Server className="w-6 h-6" />
+                </div>
+                <div className="flex items-center justify-between mb-2">
+                  <h3 className="text-xl font-bold text-white">Backend Engine</h3>
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">Core Engine</span>
+                </div>
+                <p className="text-xs text-amber-300/80 font-mono mb-4">REST API & Dispatch Engine</p>
+                <p className="text-xs text-slate-400 leading-relaxed mb-6">
+                  Distributed, domain-driven API powering atomic ride lifecycle state machines, driver matching algorithms, automated tariff matrices, and commission settlement.
+                </p>
+
+                <div className="space-y-3 pt-4 border-t border-slate-800/80 text-xs">
+                  <div className="flex items-start gap-2.5">
+                    <CheckCircle2 className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                    <div>
+                      <strong className="text-slate-200">NestJS v10 & Node.js v20:</strong>
+                      <span className="text-slate-400 block mt-0.5">Enterprise TypeScript modular architecture with strict DTO validation and Swagger documentation.</span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-2.5">
+                    <CheckCircle2 className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                    <div>
+                      <strong className="text-slate-200">PostgreSQL 16 & TypeORM:</strong>
+                      <span className="text-slate-400 block mt-0.5">ACID-compliant transactions preventing race conditions when multiple drivers accept identical ride offers.</span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-2.5">
+                    <CheckCircle2 className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                    <div>
+                      <strong className="text-slate-200">0% Commission Pass Engine:</strong>
+                      <span className="text-slate-400 block mt-0.5">₹29/day unlimited pass featuring automated multi-day rollover protection until the first trip is completed.</span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-2.5">
+                    <CheckCircle2 className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                    <div>
+                      <strong className="text-slate-200">Decimal.js & Rate Limiting:</strong>
+                      <span className="text-slate-400 block mt-0.5">Arbitrary-precision arithmetic eliminating floating-point math errors; throttled OTP abuse protection.</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-8 pt-4 border-t border-slate-800/60 flex flex-wrap gap-1.5">
+                {['NestJS 10', 'TypeScript 5.5', 'PostgreSQL 16', 'TypeORM', 'Decimal.js', 'JWT', 'Jest E2E'].map((tag) => (
+                  <span key={tag} className="px-2 py-0.5 rounded bg-slate-800/80 text-[10px] font-semibold text-slate-300 border border-slate-700/60">
+                    {tag}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            {/* Column 3: Admin & Operations Portal */}
+            <div className="bg-slate-900/70 border border-slate-800 hover:border-emerald-500/50 rounded-2xl p-6 sm:p-8 flex flex-col justify-between transition shadow-xl shadow-emerald-950/10">
+              <div>
+                <div className="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 mb-6">
+                  <Layout className="w-6 h-6" />
+                </div>
+                <div className="flex items-center justify-between mb-2">
+                  <h3 className="text-xl font-bold text-white">Admin Portal</h3>
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Backoffice</span>
+                </div>
+                <p className="text-xs text-emerald-300/80 font-mono mb-4">Operations & Financial Management</p>
+                <p className="text-xs text-slate-400 leading-relaxed mb-6">
+                  Real-time command center for city operations managers, handling KYC driver document approval, UTR payment verification, and fleet telemetry.
+                </p>
+
+                <div className="space-y-3 pt-4 border-t border-slate-800/80 text-xs">
+                  <div className="flex items-start gap-2.5">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                    <div>
+                      <strong className="text-slate-200">Next.js v14 & React 18:</strong>
+                      <span className="text-slate-400 block mt-0.5">High-speed App Router with Server-Side Rendering (SSR) and seamless client navigation.</span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-2.5">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                    <div>
+                      <strong className="text-slate-200">UPI / UTR Verification Desk:</strong>
+                      <span className="text-slate-400 block mt-0.5">Single-click manual review and approval for 12-digit bank UTR numbers preventing duplicate claims.</span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-2.5">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                    <div>
+                      <strong className="text-slate-200">Driver Document Onboarding:</strong>
+                      <span className="text-slate-400 block mt-0.5">Aadhaar, driving license, and RC document review pipeline with instant approval or structured rejection notes.</span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-2.5">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                    <div>
+                      <strong className="text-slate-200">Tailwind CSS & Lucide:</strong>
+                      <span className="text-slate-400 block mt-0.5">Responsive dark-mode UI with clear status indicators, real-time filters, and search capabilities.</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-8 pt-4 border-t border-slate-800/60 flex flex-wrap gap-1.5">
+                {['Next.js 14', 'React 18', 'Tailwind CSS', 'Lucide React', 'App Router', 'TypeScript'].map((tag) => (
+                  <span key={tag} className="px-2 py-0.5 rounded bg-slate-800/80 text-[10px] font-semibold text-slate-300 border border-slate-700/60">
+                    {tag}
+                  </span>
+                ))}
               </div>
             </div>
           </div>
