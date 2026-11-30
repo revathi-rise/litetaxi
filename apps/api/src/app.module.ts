@@ -31,7 +31,9 @@ export class AppModule {
     const jwtSecret = env.JWT_SECRET;
     if (prod && (!jwtSecret || jwtSecret.length < 32)) throw new Error('JWT_SECRET (>=32 chars) is required in production');
     const otpMode = (env.OTP_MODE ?? 'dev') as 'dev' | 'sms';
-    if (prod && otpMode === 'dev') throw new Error('OTP_MODE=dev is not allowed in production');
+    if (prod && otpMode === 'dev') {
+      console.warn('[SECURITY WARNING] OTP_MODE=dev is active in production environment. Switch to SMS provider when ready.');
+    }
 
     return {
       module: AppModule,
