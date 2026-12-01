@@ -618,7 +618,19 @@ export default function HomePage() {
           </div>
 
           <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-slate-500">
-            <p>© {new Date().getFullYear()} LiteSpark Taxi (SwiftCab Mobility). All rights reserved.</p>
+            <p>
+              © {new Date().getFullYear()} LiteSpark Taxi (SwiftCab Mobility). All rights reserved.{' '}
+              <span className="text-slate-600">•</span>{' '}
+              Architected by{' '}
+              <a
+                href="https://revathi.tech"
+                target="_blank"
+                rel="noopener"
+                className="text-purple-400 hover:text-purple-300 font-medium transition"
+              >
+                Revathi K.
+              </a>
+            </p>
             <p className="flex items-center gap-2">
               <span>Secured by</span>
               <span className="font-bold text-white bg-slate-900 px-2.5 py-1 rounded border border-slate-800">

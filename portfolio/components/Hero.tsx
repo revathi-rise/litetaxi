@@ -72,17 +72,14 @@ export default function Hero({ onOpenResume }: HeroProps) {
               Hi I am
             </span>
 
-            {/* Name */}
-            <h2 className="text-xl sm:text-2xl font-bold text-slate-200 mb-1.5">
-              Revathi K.
-            </h2>
-
-            {/* Large Role Title (Matches Reference Image Banner) */}
-            <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.08] mb-3">
-              <span className="bg-gradient-to-r from-purple-400 via-indigo-300 to-cyan-400 bg-clip-text text-transparent">
+            {/* Name + Large Role Title inside single semantic H1 for SEO */}
+            <h1 className="flex flex-col items-start mb-3">
+              <span className="text-xl sm:text-2xl font-bold text-slate-200 mb-1.5">
+                Revathi K.
+              </span>
+              <span className="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.08] bg-gradient-to-r from-purple-400 via-indigo-300 to-cyan-400 bg-clip-text text-transparent">
                 Technical Lead
               </span>
-
             </h1>
 
             {/* Typing dynamic subtitle */}
@@ -103,7 +100,7 @@ export default function Hero({ onOpenResume }: HeroProps) {
               <a
                 href="https://www.youtube.com/@litespark-r2r/shorts"
                 target="_blank"
-                rel="noreferrer"
+                rel="me noreferrer"
                 className="w-9 h-9 rounded-xl bg-slate-900/80 border border-slate-800 hover:border-rose-500/50 hover:bg-rose-500/10 flex items-center justify-center text-slate-400 hover:text-rose-400 transition-all shadow-md"
                 title="LiteSpark YouTube Channel"
               >
@@ -112,18 +109,18 @@ export default function Hero({ onOpenResume }: HeroProps) {
               <a
                 href="https://www.linkedin.com/in/revathi-k-175226b3/"
                 target="_blank"
-                rel="noreferrer"
+                rel="me noreferrer"
                 className="w-9 h-9 rounded-xl bg-slate-900/80 border border-slate-800 hover:border-cyan-500/50 hover:bg-cyan-500/10 flex items-center justify-center text-slate-400 hover:text-cyan-400 transition-all shadow-md"
-                title="LinkedIn Profile"
+                title="Revathi K. LinkedIn Profile"
               >
                 <Linkedin className="w-4 h-4" />
               </a>
               <a
                 href="https://github.com/revathi-rise/"
                 target="_blank"
-                rel="noreferrer"
+                rel="me noreferrer"
                 className="w-9 h-9 rounded-xl bg-slate-900/80 border border-slate-800 hover:border-purple-500/50 hover:bg-purple-500/10 flex items-center justify-center text-slate-400 hover:text-purple-400 transition-all shadow-md"
-                title="GitHub Profile"
+                title="Revathi K. GitHub Profile"
               >
                 <Github className="w-4 h-4" />
               </a>
@@ -274,7 +271,7 @@ export default function Hero({ onOpenResume }: HeroProps) {
                 {/* The Cutout Image (Scaled up slightly to adjust with banner) */}
                 <img
                   src="/profile-cutout.png"
-                  alt="Revathi K. - Technical Lead"
+                  alt="Revathi K. - Technical Lead & Full-Stack Architect"
                   className="relative z-20 w-auto h-[380px] sm:h-[450px] lg:h-[510px] max-w-none object-contain object-bottom drop-shadow-[0_20px_30px_rgba(0,0,0,0.85)] filter"
                 />
 

@@ -58,7 +58,7 @@ export default function About() {
             </h3>
             
             <p className="text-slate-400 leading-relaxed mb-4">
-              I am a technology professional with <strong className="text-slate-200">10+ years of experience</strong> in web application development, maintenance, and technical delivery.
+              I am <strong className="text-slate-200">Revathi K.</strong>, a Senior Technical Lead &amp; Full-Stack Architect with <strong className="text-slate-200">10+ years of experience</strong> in web application development, maintenance, and technical delivery.
               Throughout my career, I have thrived at the intersection of technical architecture and team leadership — coordinating developers and QA engineers, collaborating directly with clients, and delivering high-value platforms.
             </p>
 

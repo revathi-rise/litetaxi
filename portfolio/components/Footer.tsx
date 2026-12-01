@@ -25,7 +25,7 @@ export default function Footer() {
         {/* Brand */}
         <div className="flex items-center gap-3">
           <span className="font-extrabold text-2xl tracking-wider bg-gradient-to-r from-purple-400 via-indigo-400 to-cyan-400 bg-clip-text text-transparent">
-            REVATHI
+            REVATHI K.
           </span>
         </div>
 
@@ -48,27 +48,27 @@ export default function Footer() {
           <a
             href="https://www.youtube.com/@litespark-r2r/shorts"
             target="_blank"
-            rel="noreferrer"
+            rel="me noreferrer"
             className="w-10 h-10 rounded-full bg-slate-900 border border-slate-800 flex items-center justify-center text-slate-400 hover:text-rose-400 hover:border-rose-500/50 transition-all"
             title="LiteSpark YouTube Channel"
           >
             <Youtube className="w-4 h-4" />
           </a>
           <a
-            href="https://github.com"
+            href="https://github.com/revathi-rise/"
             target="_blank"
-            rel="noreferrer"
+            rel="me noreferrer"
             className="w-10 h-10 rounded-full bg-slate-900 border border-slate-800 flex items-center justify-center text-slate-400 hover:text-purple-400 hover:border-purple-500/50 transition-all"
-            title="GitHub"
+            title="Revathi K. GitHub Profile"
           >
             <Github className="w-4 h-4" />
           </a>
           <a
-            href="https://linkedin.com"
+            href="https://www.linkedin.com/in/revathi-k-175226b3/"
             target="_blank"
-            rel="noreferrer"
+            rel="me noreferrer"
             className="w-10 h-10 rounded-full bg-slate-900 border border-slate-800 flex items-center justify-center text-slate-400 hover:text-cyan-400 hover:border-cyan-500/50 transition-all"
-            title="LinkedIn"
+            title="Revathi K. LinkedIn Profile"
           >
             <Linkedin className="w-4 h-4" />
           </a>

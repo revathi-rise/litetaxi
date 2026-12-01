@@ -9,7 +9,7 @@ export const metadata: Metadata = {
     template: '%s | Revathi K.',
   },
   description:
-    'Senior Technical Lead & Full-Stack Architect with 10+ years of proven delivery across enterprise ERP, high-concurrency video streaming, recruitment platforms, and modern web architectures. Specialist in PHP (Laravel, Yii2, CodeIgniter), Next.js, React, Node.js, and relational database systems.',
+    'Revathi K. is a Senior Technical Lead & Full-Stack Architect with 10+ years of proven delivery across enterprise ERP, high-concurrency video streaming, recruitment platforms, and modern web architectures. Specialist in PHP (Laravel, Yii2, CodeIgniter), Next.js, React, Node.js, and relational database systems.',
   applicationName: 'Revathi K. Portfolio',
   authors: [{ name: 'Revathi K.', url: 'https://revathi.tech' }],
   generator: 'Next.js',
@@ -97,10 +97,10 @@ const jsonLd = {
       '@type': 'Person',
       '@id': 'https://revathi.tech/#person',
       name: 'Revathi K.',
-      alternateName: 'Revathi',
+      alternateName: ['Revathi K', 'Revathi', 'Revathi K Technical Lead'],
       jobTitle: 'Technical Lead & Full-Stack Architect',
       description:
-        'Senior Technical Lead with 10+ years of proven delivery across web application engineering, developer & QA leadership, and scalable platforms in ERP, recruitment, video streaming, and mobility.',
+        'Revathi K. is a Senior Technical Lead & Full-Stack Architect with 10+ years of proven delivery across web application engineering, developer & QA leadership, and scalable platforms in ERP, recruitment, video streaming, and mobility.',
       url: 'https://revathi.tech',
       image: 'https://revathi.tech/profile.jpg',
       thumbnailUrl: 'https://revathi.tech/profile.jpg',
@@ -113,8 +113,10 @@ const jsonLd = {
         addressCountry: 'India',
       },
       sameAs: [
-        'https://www.youtube.com/@litespark-r2r/shorts',
+        'https://www.linkedin.com/in/revathi-k-175226b3/',
         'https://github.com/revathi-rise',
+        'https://www.youtube.com/@litespark-r2r/shorts',
+        'https://litetaxi.online',
       ],
       knowsAbout: [
         'Full-Stack Web Architecture',
