@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   },
   description:
     'Revathi K. is a Senior Technical Lead & Full-Stack Architect with 10+ years of proven delivery across enterprise ERP, high-concurrency video streaming, recruitment platforms, and modern web architectures. Specialist in PHP (Laravel, Yii2, CodeIgniter), Next.js, React, Node.js, and relational database systems.',
-  applicationName: 'Revathi K. Portfolio',
+  applicationName: 'Revathi K',
   authors: [{ name: 'Revathi K.', url: 'https://revathi.tech' }],
   generator: 'Next.js',
   keywords: [
@@ -55,7 +55,7 @@ export const metadata: Metadata = {
     gender: 'female',
     locale: 'en_US',
     url: 'https://revathi.tech',
-    siteName: 'Revathi K. Portfolio',
+    siteName: 'Revathi K',
     title: 'Revathi K. | Technical Lead & Full-Stack Architect',
     description:
       'Senior Technical Lead & Full-Stack Architect with 10+ years of proven delivery across enterprise ERP, video streaming, recruitment platforms, and scalable web solutions.',
@@ -87,6 +87,9 @@ export const metadata: Metadata = {
       'max-snippet': -1,
     },
   },
+  other: {
+    thumbnail: 'https://revathi.tech/profile.jpg',
+  },
   category: 'technology',
 };
 
@@ -102,7 +105,10 @@ const jsonLd = {
       description:
         'Revathi K. is a Senior Technical Lead & Full-Stack Architect with 10+ years of proven delivery across web application engineering, developer & QA leadership, and scalable platforms in ERP, recruitment, video streaming, and mobility.',
       url: 'https://revathi.tech',
-      image: 'https://revathi.tech/profile.jpg',
+      image: [
+        'https://revathi.tech/profile.jpg',
+        'https://revathi.tech/profile-cutout.png',
+      ],
       thumbnailUrl: 'https://revathi.tech/profile.jpg',
       email: 'mailto:revathimss7@gmail.com',
       telephone: '+919994157428',
@@ -134,8 +140,9 @@ const jsonLd = {
     {
       '@type': 'WebSite',
       '@id': 'https://revathi.tech/#website',
-      url: 'https://revathi.tech',
-      name: 'Revathi K. Portfolio',
+      url: 'https://revathi.tech/',
+      name: 'Revathi K',
+      alternateName: ['Revathi K.', 'Revathi K Portfolio', 'revathi.tech'],
       description:
         'Official portfolio and technical projects of Revathi K., Technical Lead & Full-Stack Architect.',
       publisher: {
