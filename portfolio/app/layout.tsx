@@ -9,7 +9,7 @@ export const metadata: Metadata = {
     template: '%s | Revathi K.',
   },
   description:
-    'Revathi K. is a Senior Technical Lead & Full-Stack Architect with 10+ years of proven delivery across enterprise ERP, high-concurrency video streaming, recruitment platforms, and modern web architectures. Specialist in PHP (Laravel, Yii2, CodeIgniter), Next.js, React, Node.js, and relational database systems.',
+    'Revathi K. is a Technical Lead & Full-Stack Architect with 10+ years delivering enterprise ERP & web apps in PHP, Laravel, Next.js, React & Node.js.',
   applicationName: 'Revathi K',
   authors: [{ name: 'Revathi K.', url: 'https://revathi.tech' }],
   generator: 'Next.js',
@@ -58,7 +58,7 @@ export const metadata: Metadata = {
     siteName: 'Revathi K',
     title: 'Revathi K. | Technical Lead & Full-Stack Architect',
     description:
-      'Senior Technical Lead & Full-Stack Architect with 10+ years of proven delivery across enterprise ERP, video streaming, recruitment platforms, and scalable web solutions.',
+      'Revathi K. is a Technical Lead & Full-Stack Architect with 10+ years delivering enterprise ERP & web apps in PHP, Laravel, Next.js, React & Node.js.',
     images: [
       {
         url: 'https://revathi.tech/profile.jpg',
