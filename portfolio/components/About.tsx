@@ -53,25 +53,9 @@ export default function About() {
           
           {/* Left Narrative Box */}
           <div className="lg:col-span-6 glass-card rounded-3xl p-8 sm:p-10 border border-white/5 relative">
-            <div className="flex flex-col sm:flex-row items-center sm:items-center gap-5 mb-6">
-              <div className="w-36 h-36 sm:w-40 sm:h-40 rounded-2xl overflow-hidden ring-2 ring-purple-500/40 shadow-xl shadow-purple-950/50 flex-shrink-0 bg-slate-900">
-                <img
-                  src="/profile.jpg"
-                  alt="Revathi K. - Technical Lead & Full-Stack Architect"
-                  width={400}
-                  height={400}
-                  className="w-full h-full object-cover object-top"
-                />
-              </div>
-              <div className="text-center sm:text-left">
-                <span className="inline-block text-[11px] font-bold uppercase tracking-widest text-cyan-400 mb-1">
-                  Revathi K.
-                </span>
-                <h3 className="text-2xl font-bold text-white leading-snug">
-                  Driving Technical Excellence &amp; <span className="gradient-text">Delivery Success</span>
-                </h3>
-              </div>
-            </div>
+            <h3 className="text-2xl font-bold text-white mb-4">
+              Driving Technical Excellence & <span className="gradient-text">Delivery Success</span>
+            </h3>
             
             <p className="text-slate-400 leading-relaxed mb-4">
               I am <strong className="text-slate-200">Revathi K.</strong>, a Senior Technical Lead &amp; Full-Stack Architect with <strong className="text-slate-200">10+ years of experience</strong> in web application development, maintenance, and technical delivery.
