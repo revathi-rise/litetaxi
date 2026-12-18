@@ -127,6 +127,7 @@ const jsonLd = {
       knowsAbout: [
         'Full-Stack Web Architecture',
         'Software Engineering Leadership',
+        'Agile Methodologies & Sprint Delivery',
         'PHP Frameworks (Laravel, Yii, Yii2, CodeIgniter)',
         'React.js and Next.js',
         'Node.js and NestJS',
@@ -135,6 +136,18 @@ const jsonLd = {
         'RESTful APIs & Microservices',
         'Payment Gateway Integration (Razorpay, Stripe)',
         'Docker & CI/CD Deployment',
+      ],
+      hasCredential: [
+        {
+          '@type': 'EducationalOccupationalCredential',
+          name: 'Agile Certification',
+          credentialCategory: 'certificate',
+          recognizedBy: {
+            '@type': 'Organization',
+            name: 'Great Learning',
+          },
+          url: 'https://www.mygreatlearning.com/certificate/UDHZHBRH',
+        },
       ],
     },
     {

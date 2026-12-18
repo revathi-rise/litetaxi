@@ -67,6 +67,19 @@ export default function Hero({ onOpenResume }: HeroProps) {
           {/* ================= LEFT COLUMN: Typography & Actions (Reference Layout) ================= */}
           <div className="lg:col-span-7 flex flex-col items-start text-left z-10">
 
+            {/* Agile Certification Highlight Pill */}
+            <a
+              href="#certifications"
+              className="group inline-flex items-center gap-2 px-3.5 py-1.5 mb-3 rounded-full bg-gradient-to-r from-cyan-500/15 via-purple-500/15 to-indigo-500/15 border border-cyan-400/35 hover:border-cyan-300/70 text-xs font-semibold text-cyan-200 shadow-lg shadow-cyan-950/30 transition-all hover:-translate-y-0.5"
+            >
+              <Award className="w-3.5 h-3.5 text-cyan-400 flex-shrink-0" />
+              <span>Agile Certified · Great Learning</span>
+              <span className="text-purple-300 group-hover:translate-x-0.5 transition-transform inline-flex items-center gap-0.5 font-bold">
+                View Certificate
+                <ArrowRight className="w-3 h-3" />
+              </span>
+            </a>
+
             {/* "Hi I am" */}
             <span className="text-sm sm:text-base font-medium text-slate-400 mb-0.5 tracking-wide">
               Hi I am

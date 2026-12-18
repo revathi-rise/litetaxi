@@ -25,6 +25,7 @@ export default function Navbar({ onOpenResume }: NavbarProps) {
     { label: 'Projects', href: '#projects' },
     { label: 'Clients', href: '#testimonials' },
     { label: 'Experience', href: '#experience' },
+    { label: 'Certifications', href: '#certifications' },
     { label: 'Terminal', href: '#terminal' },
     { label: 'Contact', href: '#contact' },
   ];
@@ -48,7 +49,7 @@ export default function Navbar({ onOpenResume }: NavbarProps) {
         </a>
 
         {/* Desktop Navigation */}
-        <nav className="hidden md:flex items-center gap-8">
+        <nav className="hidden md:flex items-center gap-5 lg:gap-7">
           {navLinks.map((link) => (
             <a
               key={link.label}

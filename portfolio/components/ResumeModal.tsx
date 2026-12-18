@@ -260,6 +260,17 @@ export default function ResumeModal({ isOpen, onClose }: ResumeModalProps) {
               <span>Recognition & Additional Information</span>
             </h3>
             <ul className="list-disc list-inside text-xs text-slate-300 space-y-1.5">
+              <li>
+                <strong>Certification:</strong> Agile Certification — <strong>Great Learning</strong> (Dec 2026 · ID: UDHZHBRH) ·
+                <a
+                  href="https://www.mygreatlearning.com/certificate/UDHZHBRH"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-cyan-400 hover:underline ml-1 font-semibold"
+                >
+                  Verify Certificate
+                </a>
+              </li>
               <li><strong>Awards:</strong> Top Gun, Emerging Leader, and Best Team Player.</li>
               <li>Completed Rich Internet Application training at Appin Technology Lab, Coimbatore.</li>
               <li>

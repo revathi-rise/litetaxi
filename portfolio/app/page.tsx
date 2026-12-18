@@ -9,6 +9,7 @@ import Skills from '@/components/Skills';
 import Projects from '@/components/Projects';
 import Testimonials from '@/components/Testimonials';
 import Experience from '@/components/Experience';
+import Certifications from '@/components/Certifications';
 import Terminal from '@/components/Terminal';
 import Contact from '@/components/Contact';
 import Footer from '@/components/Footer';
@@ -52,6 +53,9 @@ export default function Home() {
 
       {/* Professional Experience Timeline */}
       <Experience />
+
+      {/* Verified Certifications & Credentials */}
+      <Certifications />
 
       {/* Interactive Developer CLI Terminal */}
       <Terminal />
