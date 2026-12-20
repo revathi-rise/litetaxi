@@ -1,12 +1,29 @@
-import { Users, Server, Code2, Database, Wrench, ShieldCheck } from 'lucide-react';
+import { Users, Server, Code2, Database, Wrench, ShieldCheck, Sparkles } from 'lucide-react';
 
 export default function Skills() {
+  const aiFeatured = {
+    icon: <Sparkles className="w-5 h-5 text-cyan-300" />,
+    title: 'AI, LLM & Voice Engineering',
+    badge: 'Featured Stack',
+    skills: [
+      'LLM Integration (Groq / OpenAI / Gemini)',
+      'Prompt Engineering & System Grounding',
+      'Multi-Turn Conversational AI',
+      'Speech-to-Text (Groq Whisper AI)',
+      'Neural Text-to-Speech (Azure / Edge TTS)',
+      'AI Mock Interview Agents',
+      'Web Audio & MediaRecorder APIs',
+      'API Rate Limiting & Model Fallback',
+    ],
+  };
+
   const categories = [
     {
       icon: <Users className="w-5 h-5 text-purple-400" />,
       title: 'Leadership & Management',
       skills: [
         'Team Leadership',
+        'Agile / Scrum (Certified)',
         'Client Communication',
         'Project Coordination',
         'Delivery Management',
@@ -14,7 +31,6 @@ export default function Skills() {
         'QA Coordination',
         'Sprint Planning',
         'Requirements Analysis',
-        'Agile / Scrum',
         'Release & CI/CD Governance',
       ],
     },
@@ -28,25 +44,27 @@ export default function Skills() {
         'Yii / Yii2',
         'Node.js',
         'NestJS',
-        'RESTful APIs',
-        'Razorpay Integration',
-        'Authentication & RBAC',
+        'Next.js API Routes',
+        'RESTful APIs & OpenAPI',
+        'TypeORM',
+        'JWT Auth & RBAC',
+        'Razorpay & UPI QR Payments',
         'Webhook Processing',
       ],
     },
     {
       icon: <Code2 className="w-5 h-5 text-indigo-400" />,
-      title: 'Frontend Development',
+      title: 'Frontend & Mobile',
       skills: [
+        'TypeScript',
         'JavaScript (ES6+)',
-        'jQuery',
         'React.js',
-        'Next.js',
-        'HTML5',
-        'CSS3',
-        'Bootstrap',
+        'Next.js (App Router)',
+        'Flutter / Dart',
         'Tailwind CSS',
-        'AJAX',
+        'HTML5 & CSS3',
+        'Bootstrap',
+        'jQuery & AJAX',
         'Responsive Design',
       ],
     },
@@ -66,17 +84,17 @@ export default function Skills() {
     },
     {
       icon: <Wrench className="w-5 h-5 text-amber-400" />,
-      title: 'DevOps & Tooling',
+      title: 'DevOps & Cloud',
       skills: [
+        'Docker & Docker Compose',
         'CI/CD (GitHub Actions)',
-        'Docker & Containers',
-        'DevOps Automation',
+        'GHCR Container Registry',
+        'Caddy Reverse Proxy & Auto-TLS',
         'Linux / VPS Deployment',
+        'DevOps Automation',
         'Git & GitHub',
-        'WordPress',
-        'Magento',
+        'WordPress & Magento',
         'Hardhat / Thirdweb',
-        'Adobe Photoshop',
         'AfterShip Logistics',
       ],
     },
@@ -84,12 +102,12 @@ export default function Skills() {
       icon: <ShieldCheck className="w-5 h-5 text-rose-400" />,
       title: 'Domain Expertise',
       skills: [
-        'Web & Mobile Portals',
+        'AI Voice Assistants & Chatbots',
+        'Ride-Hailing & Mobility (OSRM)',
         'Video Streaming (VOD)',
         'ERP & Supply Chain',
         'Recruitment & Job Portals',
         'E-Learning (EdTech)',
-        'Bike & Car Booking',
         'E-Commerce Portals',
         'Technical Content (LiteSpark)',
       ],
@@ -113,6 +131,33 @@ export default function Skills() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {/* Featured Full-Width AI & LLM Engineering Card */}
+          <div className="md:col-span-2 lg:col-span-3 glass-card rounded-2xl p-6 sm:p-7 border border-cyan-500/30 hover:border-cyan-400/60 transition-all shadow-lg shadow-cyan-950/20 relative overflow-hidden group">
+            <div className="absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r from-purple-500 via-cyan-400 to-indigo-500" />
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-600/30 to-cyan-500/30 border border-cyan-400/30 flex items-center justify-center group-hover:scale-105 transition-transform">
+                  {aiFeatured.icon}
+                </div>
+                <h3 className="text-lg font-bold text-white">{aiFeatured.title}</h3>
+              </div>
+              <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-cyan-500/15 border border-cyan-400/30 text-cyan-300">
+                {aiFeatured.badge}
+              </span>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              {aiFeatured.skills.map((skill, sIdx) => (
+                <span
+                  key={sIdx}
+                  className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-cyan-500/10 text-cyan-100 border border-cyan-400/20 hover:border-cyan-300/60 hover:bg-cyan-500/20 transition-all cursor-default"
+                >
+                  {skill}
+                </span>
+              ))}
+            </div>
+          </div>
+
           {categories.map((cat, idx) => (
             <div
               key={idx}

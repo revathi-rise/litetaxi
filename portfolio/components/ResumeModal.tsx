@@ -83,23 +83,27 @@ export default function ResumeModal({ isOpen, onClose }: ResumeModalProps) {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
               <div className="bg-slate-800/60 p-3.5 rounded-xl border border-slate-700/60">
                 <strong className="text-white block mb-0.5">Leadership:</strong>
-                <span className="text-slate-400">Team leadership, client communication, project coordination, delivery</span>
+                <span className="text-slate-400">Team leadership, Agile / Scrum (Certified), client communication, project coordination, delivery</span>
               </div>
               <div className="bg-slate-800/60 p-3.5 rounded-xl border border-slate-700/60">
                 <strong className="text-white block mb-0.5">Backend:</strong>
-                <span className="text-slate-400">PHP, Laravel, CodeIgniter, Yii/Yii2, Node.js, NestJS</span>
+                <span className="text-slate-400">PHP, Laravel, CodeIgniter, Yii/Yii2, Node.js, NestJS, Next.js API Routes, TypeORM</span>
               </div>
               <div className="bg-slate-800/60 p-3.5 rounded-xl border border-slate-700/60">
-                <strong className="text-white block mb-0.5">Frontend:</strong>
-                <span className="text-slate-400">JavaScript, jQuery, React.js, Next.js, HTML, CSS, Bootstrap, Tailwind CSS</span>
+                <strong className="text-white block mb-0.5">Frontend &amp; Mobile:</strong>
+                <span className="text-slate-400">TypeScript, JavaScript, React.js, Next.js, Flutter/Dart, Tailwind CSS, Bootstrap, jQuery</span>
               </div>
               <div className="bg-slate-800/60 p-3.5 rounded-xl border border-slate-700/60">
                 <strong className="text-white block mb-0.5">Databases:</strong>
-                <span className="text-slate-400">MySQL, PostgreSQL</span>
+                <span className="text-slate-400">MySQL, PostgreSQL, Relational Schema Design &amp; Query Optimization</span>
               </div>
-              <div className="bg-slate-800/60 p-3.5 rounded-xl border border-slate-700/60 sm:col-span-2">
-                <strong className="text-white block mb-0.5">Tools & Platforms:</strong>
-                <span className="text-slate-400">Git, WordPress, Magento, Hardhat, Thirdweb, Photoshop, AfterShip, QR Generation</span>
+              <div className="bg-slate-800/60 p-3.5 rounded-xl border border-slate-700/60">
+                <strong className="text-white block mb-0.5">AI &amp; Voice Engineering:</strong>
+                <span className="text-slate-400">LLM Integration (Groq, OpenAI, Gemini), Prompt Grounding, Whisper STT, Neural TTS, AI Interview Agents</span>
+              </div>
+              <div className="bg-slate-800/60 p-3.5 rounded-xl border border-slate-700/60">
+                <strong className="text-white block mb-0.5">DevOps &amp; Platforms:</strong>
+                <span className="text-slate-400">Docker, Docker Compose, GitHub Actions CI/CD, Caddy Auto-TLS, Linux VPS, Git, WordPress, Razorpay, AfterShip</span>
               </div>
             </div>
           </div>
