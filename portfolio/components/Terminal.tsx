@@ -47,9 +47,10 @@ const INTERVIEW_FIELDS = [
 ];
 
 const NEURAL_VOICES = [
-  { id: 'ava', label: 'Ava (Natural US)' },
-  { id: 'neerja', label: 'Neerja (Indian EN)' },
+  { id: 'jenny', label: 'Jenny (Fast Natural US)' },
+  { id: 'aria', label: 'Aria (Natural US)' },
   { id: 'emma', label: 'Emma (Friendly US)' },
+  { id: 'neerja', label: 'Neerja (Indian EN)' },
   { id: 'andrew', label: 'Andrew (Warm Male)' },
 ] as const;
 
@@ -343,7 +344,7 @@ export default function Terminal() {
   const [isLoading, setIsLoading] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [speechEnabled, setSpeechEnabled] = useState(true);
-  const voicePersona: VoicePersona = 'emma';
+  const voicePersona: VoicePersona = 'jenny';
   const [isListening, setIsListening] = useState(false);
   const [isTranscribing, setIsTranscribing] = useState(false);
   const [recordingSeconds, setRecordingSeconds] = useState(0);
@@ -485,7 +486,29 @@ export default function Terminal() {
     }
   };
 
-  // Studio-quality Human Neural Voice via /api/tts (Edge Neural Voices)
+  // Split long replies so the first sentence starts streaming & playing in ~0.4s
+  const splitIntoSpeechChunks = (text: string): string[] => {
+    const sentences = text.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [text];
+    const chunks: string[] = [];
+    let current = '';
+
+    for (const s of sentences) {
+      const part = s.trim();
+      if (!part) continue;
+      // Keep first chunk short (~140 chars) for instant playback start; subsequent chunks up to ~420 chars
+      const maxLen = chunks.length === 0 ? 150 : 420;
+      if (current && (current.length + part.length + 1) > maxLen) {
+        chunks.push(current);
+        current = part;
+      } else {
+        current = current ? `${current} ${part}` : part;
+      }
+    }
+    if (current) chunks.push(current);
+    return chunks.slice(0, 4); // Keep spoken output crisp & responsive
+  };
+
+  // Progressive Streaming Human Neural Voice via GET /api/tts (plays as bytes stream in!)
   const speakAloud = async (rawText: string, force = false, voiceOverride?: VoicePersona) => {
     const clean = cleanTextForSpeech(rawText);
     if (!clean) return;
@@ -496,46 +519,35 @@ export default function Terminal() {
     ttsAbortRef.current = controller;
     setIsSpeaking(true);
 
-    try {
-      const res = await fetch('/api/tts', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          text: clean,
-          voice: voiceOverride ?? voicePersona,
-        }),
-        signal: controller.signal,
+    const voice = voiceOverride ?? voicePersona;
+    const chunks = splitIntoSpeechChunks(clean);
+
+    const playStreamChunk = (chunkText: string) =>
+      new Promise<void>((resolve, reject) => {
+        if (controller.signal.aborted) {
+          resolve();
+          return;
+        }
+        const streamUrl = `/api/tts?voice=${encodeURIComponent(voice)}&text=${encodeURIComponent(chunkText)}`;
+        const audio = new Audio(streamUrl);
+        audioPlayerRef.current = audio;
+
+        audio.onended = () => resolve();
+        audio.onerror = () => reject(new Error('Audio stream playback failed'));
+
+        audio.play().catch(reject);
       });
 
-      if (!res.ok) {
-        throw new Error('Neural TTS unavailable');
+    try {
+      for (const chunk of chunks) {
+        if (controller.signal.aborted) return;
+        await playStreamChunk(chunk);
       }
-
-      const blob = await res.blob();
-      if (controller.signal.aborted) return;
-
-      const url = URL.createObjectURL(blob);
-      audioUrlRef.current = url;
-      const audio = new Audio(url);
-      audioPlayerRef.current = audio;
-
-      audio.onended = () => {
+      if (!controller.signal.aborted) {
         setIsSpeaking(false);
-        if (audioUrlRef.current === url) {
-          URL.revokeObjectURL(url);
-          audioUrlRef.current = null;
-        }
-      };
-      audio.onerror = () => {
-        setIsSpeaking(false);
-        if (audioUrlRef.current === url) {
-          URL.revokeObjectURL(url);
-          audioUrlRef.current = null;
-        }
-      };
-
-      await audio.play();
+      }
     } catch (err) {
+      if (controller.signal.aborted) return;
       if (err instanceof DOMException && err.name === 'AbortError') return;
       // Graceful fallback to browser speech synthesis if network/autoplay fails
       speakWithBrowserFallback(clean);
